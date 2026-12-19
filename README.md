@@ -1,17 +1,22 @@
-# ChatGPT File Bundler
+# File Atelier — ChatGPT File Prep
 
-A local browser utility for preparing files for ChatGPT.
+File Atelier is a premium, browser-based file preparation tool. It runs on your device; it does not upload files to a server.
 
-## Features
+## What it does
 
-- **Readable text bundles:** combine supported text/code formats into labeled text files.
-- **Original-file ZIP bundles:** preserve arbitrary file types without recompressing their contents.
-- **Image contact sheets:** combine selected images into labeled, separated sheets. Each sheet is automatically split to stay below the chosen image-size target (19 MB by default, below ChatGPT's 20 MB image cap).
-- **Original image archives:** untouched source images are also kept in ZIP archives, split into multiple archives when needed.
-- **Advanced image controls:** sheet size, columns, JPEG fallback quality, spacing and layout controls.
-- **Local-only processing:** files stay in your browser and are not uploaded to a server.
+- **Smart file detection:** identifies images, text/code, documents, audio, video and other formats, then prepares a useful set of outputs.
+- **Image-first preview gallery:** shows image thumbnails, dimensions and file sizes. Tap an image to open a larger preview.
+- **High-quality image contact sheets:** makes labeled sheets with visible gaps, keeps each image's aspect ratio, and never crops the tiles.
+- **Size-aware splitting:** automatically divides image collections into multiple sheets under the configured image-size target (19 MB by default, below the commonly documented 20 MB image cap).
+- **Untouched originals:** creates ZIP archives containing original images and other files. The originals are not recompressed or re-encoded.
+- **Video previews:** can create contact sheets of selected video frames. These are preview images only; the original video remains unchanged.
+- **Audio and video playback previews:** uses the browser's built-in media players when supported.
+- **Readable text bundles:** combines recognized text and code formats into labeled text files with source paths.
+- **Advanced smart settings:** customize image layout and quality, output limits, folder paths, manifest, video frame previews and more.
 
-Image sheets preserve each image's aspect ratio and do not crop it. PNG is used first; if a single image cannot fit under the selected cap, the sheet version is scaled down only as needed. The original image is preserved in the ZIP archive. Animated images may appear as a still frame in a contact sheet; their original animation is preserved in the archive.
+## Smart defaults
+
+The recommended mode makes image sheets and archives of the original images, combines readable text files, and puts remaining file types into original-file ZIP archives. Video and audio are never transcoded. When needed, image previews can be downscaled for the sheet only; untouched originals remain in the image archive by default.
 
 ## Run it
 
@@ -23,6 +28,8 @@ https://pages01.github.io/ChatGPT-File-Combiner-Local/
 
 In the repository, open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, select **main** and **/(root)**, then save.
 
-## Upload-limit notes
+## Important upload notes
 
-ChatGPT currently documents a 20 MB limit per image, 512 MB per document/presentation/audio file, and approximately 50 MB for spreadsheets/CSVs. Actual access depends on plan, account, file category and upload method. There is no published universal FPS or video-resolution ceiling for ChatGPT uploads, so this app preserves audio/video originals rather than re-encoding them to invented settings. A ZIP archive is a container; extract files when ChatGPT needs to inspect them directly.
+ChatGPT's upload limits and supported file types can vary by account, plan, model and app. A commonly documented image limit is 20 MB per image; this tool defaults to 19 MB sheets to leave some headroom. It uses a 480 MB target for ZIP archives to leave room below the general 512 MB per-file limit. Spreadsheet limits may be lower. Archives are containers: ChatGPT may require you to extract files before it can inspect their contents.
+
+The browser creates contact sheets and previews locally. Some codecs, very large files, animated formats and document formats may not preview in every browser. Original source files are still preserved in the ZIP archive when that option is enabled.
