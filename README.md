@@ -1,22 +1,28 @@
 # ChatGPT File Bundler
 
-A browser-based utility for preparing multiple files as fewer ChatGPT uploads.
+A local browser utility for preparing files for ChatGPT.
+
+## Features
+
+- **Readable text bundles:** combine supported text/code formats into labeled text files.
+- **Original-file ZIP bundles:** preserve arbitrary file types without recompressing their contents.
+- **Image contact sheets:** combine selected images into labeled, separated sheets. Each sheet is automatically split to stay below the chosen image-size target (19 MB by default, below ChatGPT's 20 MB image cap).
+- **Original image archives:** untouched source images are also kept in ZIP archives, split into multiple archives when needed.
+- **Advanced image controls:** sheet size, columns, JPEG fallback quality, spacing and layout controls.
+- **Local-only processing:** files stay in your browser and are not uploaded to a server.
+
+Image sheets preserve each image's aspect ratio and do not crop it. PNG is used first; if a single image cannot fit under the selected cap, the sheet version is scaled down only as needed. The original image is preserved in the ZIP archive. Animated images may appear as a still frame in a contact sheet; their original animation is preserved in the archive.
 
 ## Run it
 
-Open [the live GitHub Pages site](https://pages01.github.io/ChatGPT-File-Combiner-Local/) after GitHub Pages has been enabled, or open `index.html` directly in a modern browser.
+Open `index.html` in a modern browser, or visit the GitHub Pages URL after Pages has been enabled:
 
-## Modes
-
-- **ChatGPT-readable text:** combines readable text files into labeled `.txt` bundles with source paths.
-- **Original files (ZIP):** preserves arbitrary file types in ZIP bundles without recompressing their contents.
-
-All processing happens in your browser. Files are not uploaded to a server.
+https://pages01.github.io/ChatGPT-File-Combiner-Local/
 
 ## Enable GitHub Pages
 
-In the repository, open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, select **main** and **/(root)**, then save. GitHub will publish the site at the URL above.
+In the repository, open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, select **main** and **/(root)**, then save.
 
-## Notes
+## Upload-limit notes
 
-Text mode does not extract content from PDFs, Office documents, images, audio, or video. Use ZIP mode to preserve those files; ChatGPT may require files to be extracted from a ZIP before it can inspect their contents. The bundle-size setting is a target, not a guarantee for every upload category.
+ChatGPT currently documents a 20 MB limit per image, 512 MB per document/presentation/audio file, and approximately 50 MB for spreadsheets/CSVs. Actual access depends on plan, account, file category and upload method. There is no published universal FPS or video-resolution ceiling for ChatGPT uploads, so this app preserves audio/video originals rather than re-encoding them to invented settings. A ZIP archive is a container; extract files when ChatGPT needs to inspect them directly.
