@@ -31,7 +31,7 @@ button,input,select{font:inherit}button{cursor:pointer;color:inherit}button:disa
 <div class="summary" id="summary"><div class="metric"><strong id="count">0</strong><span>Files</span></div><div class="metric"><strong id="total">0 B</strong><span>Total size</span></div><div class="metric"><strong id="imageCount">0</strong><span>Images to preview</span></div><div class="metric"><strong id="typeCount">0</strong><span>File categories</span></div></div>
 <div class="smartbar" id="smartbar"><div class="smartcopy"><div class="spark">✦</div><div><strong id="smartTitle">Smart setup is ready</strong><small id="smartText">Your files will be grouped by type automatically.</small></div></div><button class="secondary" id="addMore">Add more files</button></div>
 <section class="content-panel" id="contentPanel">
-<div class="section-head"><div><h2>Your visual library</h2><p id="gallerySubtitle">A quick look at the files you added.</p></div><div class="section-actions"><button class="secondary" id="sortImages">Images first</button><button class="secondary" id="clear">Clear all</button></div></div>
+<div class="section-head"><div><h2>Your visual library</h2><p id="gallerySubtitle">A quick look at the files you added.</p></div><div class="section-actions"><button class="secondary" id="clear">Clear all</button></div></div>
 <div class="gallery" id="gallery"></div><div class="other-list" id="otherList"></div>
 <div class="build-card"><div><div class="build-title">Ready to prepare your files?</div><div class="build-description" id="buildDescription">We'll create the best combination of previews, readable text and preserved originals.</div></div><div class="build-buttons"><button class="primary" id="build" disabled>Build smart bundle <span aria-hidden="true">↗</span></button></div></div>
 <div class="progress"><i id="bar"></i></div><div class="status" id="status" aria-live="polite"></div>
@@ -60,7 +60,7 @@ button,input,select{font:inherit}button{cursor:pointer;color:inherit}button:disa
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Image preview"><div class="lightbox-inner"><button class="lightbox-close" id="lightboxClose" aria-label="Close preview">×</button><img id="lightboxImg" alt=""><div class="lightbox-caption" id="lightboxCaption"></div></div></div>
 <script>
 const $=id=>document.getElementById(id);
-const state={files:[],outputs:[],urls:new Map(),sortImages:true};
+const state={files:[],outputs:[],urls:new Map()};
 const textExt=new Set("txt md markdown json jsonl csv tsv xml html htm css js mjs cjs ts tsx jsx py java c h cpp hpp cs go rs php rb sh bat ps1 sql yaml yml toml ini cfg conf log tex rst srt vtt ics eml rtf".split(" "));
 const imageExt=new Set("png jpg jpeg gif webp bmp avif svg tif tiff".split(" "));
 const audioExt=new Set("wav mp3 ogg oga webm flac aac m4a opus aiff aif".split(" "));
@@ -89,7 +89,7 @@ function render(){
  $("buildDescription").textContent="We'll prepare "+(images.length? "high-quality image sheets, ":"")+(groups.text||0)+" readable text files and preserve the rest in original-file archives.";
  $("build").disabled=!fs.length;
  let gal=$("gallery"),others=$("otherList");gal.innerHTML="";others.innerHTML="";
- let visibleImages=images.slice();if(!state.sortImages)visibleImages.reverse();
+ let visibleImages=images.slice();
  for(let f of visibleImages){let card=document.createElement("article");card.className="image-card";let pv=document.createElement("button");pv.type="button";pv.className="image-preview";pv.setAttribute("aria-label","Preview "+f.name);let im=document.createElement("img");im.alt=f.name;im.loading="lazy";im.src=getURL(f);pv.appendChild(im);pv.onclick=()=>openLightbox(f);let inf=document.createElement("div");inf.className="image-info";let nm=document.createElement("div");nm.className="image-name";nm.textContent=f.name;let detail=document.createElement("div");detail.className="image-detail";detail.textContent=fmt(f.size)+" · "+(f.type||ext(f).toUpperCase());im.onload=()=>{detail.textContent=dimensions(im)+" · "+fmt(f.size)};inf.append(nm,detail);let rm=document.createElement("button");rm.className="remove";rm.textContent="×";rm.title="Remove file";rm.onclick=()=>removeFile(f);card.append(pv,inf,rm);gal.appendChild(card)}
  let non=fs.filter(f=>typeOf(f)!=="image");
  for(let f of non){let t=typeOf(f),card=document.createElement("article");card.className="file-card";let top=document.createElement("div");top.className="file-top";let ic=document.createElement("div");ic.className="file-icon";ic.textContent=iconFor(t);let main=document.createElement("div");main.className="file-main";let nm=document.createElement("div");nm.className="file-name";nm.textContent=f.name;let meta=document.createElement("div");meta.className="file-meta";meta.textContent=t.toUpperCase()+" · "+fmt(f.size);main.append(nm,meta);let rm=document.createElement("button");rm.className="remove";rm.textContent="×";rm.title="Remove file";rm.onclick=()=>removeFile(f);top.append(ic,main,rm);card.append(top);
@@ -103,7 +103,7 @@ function openLightbox(f){$("lightboxImg").src=getURL(f);$("lightboxImg").alt=f.n
 function closeLightbox(){$("lightbox").classList.remove("open")}
 function timeFmt(s){if(!isFinite(s))return"";let m=Math.floor(s/60),sec=Math.floor(s%60);return m+":"+String(sec).padStart(2,"0")}
 $("lightboxClose").onclick=closeLightbox;$("lightbox").onclick=e=>{if(e.target===$("lightbox"))closeLightbox()};document.addEventListener("keydown",e=>{if(e.key==="Escape")closeLightbox()});
-$("pick").onchange=e=>addFiles(e.target.files);$("folder").onchange=e=>addFiles(e.target.files);$("addMore").onclick=()=>$("pick").click();$("clear").onclick=clearAll;$("sortImages").onclick=()=>{state.sortImages=!state.sortImages;$("sortImages").textContent=state.sortImages?"Images first":"Reverse image order";render()};
+$("pick").onchange=e=>addFiles(e.target.files);$("folder").onchange=e=>addFiles(e.target.files);$("addMore").onclick=()=>$("pick").click();$("clear").onclick=clearAll;
 $("drop").ondragover=e=>{e.preventDefault();$("drop").classList.add("over")};$("drop").ondragleave=()=>$("drop").classList.remove("over");$("drop").ondrop=e=>{e.preventDefault();$("drop").classList.remove("over");addFiles(e.dataTransfer.files)};
 function u16(n){return[n&255,n>>>8&255]}function u32(n){return[n&255,n>>>8&255,n>>>16&255,n>>>24&255]}
 function join(parts){let n=parts.reduce((a,p)=>a+p.length,0),o=new Uint8Array(n),at=0;for(let p of parts){o.set(p,at);at+=p.length}return o}
