@@ -1,22 +1,25 @@
 # File Atelier — ChatGPT File Prep
 
-File Atelier is a premium, browser-based file preparation tool. It runs on your device; it does not upload files to a server.
+A premium, browser-based file preparation tool. Processing happens locally in your browser; files are not uploaded to a server.
 
-## What it does
+## Smart preparation
 
-- **Smart file detection:** identifies images, text/code, documents, audio, video and other formats, then prepares a useful set of outputs.
-- **Image-first preview gallery:** shows image thumbnails, dimensions and file sizes. Tap an image to open a larger preview.
-- **High-quality image contact sheets:** makes labeled sheets with visible gaps, keeps each image's aspect ratio, and never crops the tiles.
-- **Size-aware splitting:** automatically divides image collections into multiple sheets under the configured image-size target (19 MB by default, below the commonly documented 20 MB image cap).
-- **Untouched originals:** creates ZIP archives containing original images and other files. The originals are not recompressed or re-encoded.
-- **Video previews:** can create contact sheets of selected video frames. These are preview images only; the original video remains unchanged.
-- **Audio and video playback previews:** uses the browser's built-in media players when supported.
-- **Readable text bundles:** combines recognized text and code formats into labeled text files with source paths.
-- **Advanced smart settings:** customize image layout and quality, output limits, folder paths, manifest, video frame previews and more.
+- **Images:** combines all selected images into as few clearly labeled contact sheets as possible. Each image keeps its aspect ratio, has a visible gap and filename, and sheets are automatically split when needed to stay below the configured size (19 MB by default).
+- **Text and code:** combines recognized text/code files into one organized TXT file with clear source labels and paths.
+- **Spreadsheets and documents:** CSV/TSV, PDF, DOCX, XLSX, PPTX and other supported document formats stay in their original formats because ChatGPT can already read them natively. They are not needlessly wrapped in ZIP files or converted into lossy formats.
+- **Video:** the original video is kept intact, with optional storyboard sheets made from representative frames. This is a visual preview, not a video transcode.
+- **Audio:** the original audio file is kept intact. Audio upload/transcription availability depends on the ChatGPT plan and selected model.
+- **Other formats:** kept as original files rather than put in ZIP archives.
 
-## Smart defaults
+## Important limitations
 
-The recommended mode makes image sheets and archives of the original images, combines readable text files, and puts remaining file types into original-file ZIP archives. Video and audio are never transcoded. When needed, image previews can be downscaled for the sheet only; untouched originals remain in the image archive by default.
+There is no universal published ChatGPT maximum FPS or resolution for video uploads, and the allowed video containers/codecs can vary by client and account. File Atelier therefore does not guess a maximum or lower a video's quality. It preserves the source video and creates optional frame previews. If a future conversion is needed, it should use a verified target format and preserve the audio track.
+
+Not every format can be combined into one file without changing its meaning. Native documents and media remain separate when that's the most reliable way for ChatGPT to read them. ZIP creation is not part of Smart mode.
+
+## Advanced settings
+
+Adjust image sheet size, layout, image quality, spacing, background, combined text size and video storyboard frame count/size. Defaults are chosen to favor legibility and high quality.
 
 ## Run it
 
@@ -28,8 +31,6 @@ https://pages01.github.io/ChatGPT-File-Combiner-Local/
 
 In the repository, open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, select **main** and **/(root)**, then save.
 
-## Important upload notes
+## ChatGPT limits
 
-ChatGPT's upload limits and supported file types can vary by account, plan, model and app. A commonly documented image limit is 20 MB per image; this tool defaults to 19 MB sheets to leave some headroom. It uses a 480 MB target for ZIP archives to leave room below the general 512 MB per-file limit. Spreadsheet limits may be lower. Archives are containers: ChatGPT may require you to extract files before it can inspect their contents.
-
-The browser creates contact sheets and previews locally. Some codecs, very large files, animated formats and document formats may not preview in every browser. Original source files are still preserved in the ZIP archive when that option is enabled.
+Current documented limits include 20 MB per image, 512 MB per document, 2 million tokens for text/document files, and approximately 50 MB for spreadsheets/CSVs. Audio/video access and limits vary by account, model and app. Check the current [OpenAI upload guidance](https://help.openai.com/en/articles/8555545-uploading-files-audio-and-videos-to-chatgpt) before relying on a particular limit.
