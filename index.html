@@ -59,7 +59,7 @@ async function createImageOutputs(){
   for(let b of sheets)bundles.push(b);
   let entries=[];for(let f of imgs)entries.push({name:path(f),data:new Uint8Array(await f.arrayBuffer())});
   let archive=zip(entries);bundles.push({name:'original-images-untouched.zip',blob:archive,count:imgs.length});
-  let base=$('results').innerHTML;$('results').innerHTML=base+'<div class="stat" style="grid-column:1/-1"><b>Image outputs added</b><span>'+sheets.length+' readable contact sheet(s) plus one ZIP containing '+imgs.length+' untouched original image(s).</span></div>';
+  let cards=sheets.concat([{name:'original-images-untouched.zip',blob:archive,count:imgs.length}]);let cardHtml=cards.map(b=>{let ix=bundles.indexOf(b);return '<div class="result"><b>'+esc(b.name)+'</b><small>'+b.count+' images · '+fmt(b.blob.size)+'</small><div style="margin-top:8px"><button class="secondary" data-d="'+ix+'">Download</button></div></div>'}).join('');$('results').innerHTML+='<div class="stat" style="grid-column:1/-1"><b>Image outputs added</b><span>'+sheets.length+' readable contact sheet(s) plus one ZIP containing '+imgs.length+' untouched original image(s).</span></div>'+cardHtml;
   $('all').disabled=false;$('status').innerHTML='<span class="good">Created '+sheets.length+' contact sheet(s) and an archive of the originals.</span> Originals are byte-for-byte preserved.';$('bar').style.width='100%';
  }catch(e){$('status').textContent=e.message;$('bar').style.width='0%'}finally{$('makeImages').disabled=!files.some(kindImage)}
 }
