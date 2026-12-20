@@ -146,7 +146,7 @@ function image3DDispose(){
  const stage=$("image3dStage");if(stage){stage.innerHTML='<div class="image3d-placeholder">◇<span>Your printable model will appear here</span></div>';}
 }
 function image3DGeometry(mods,pixels,w,h,settings){
- const T=mods.THREE,gw=settings.detail,gh=Math.max(2,Math.round(gw*h/w)),data=pixels.data;
+ const T=mods.THREE,maxSamples=settings.detail,ratio=Math.max(w,h),gw=Math.max(2,Math.round(maxSamples*w/ratio)),gh=Math.max(2,Math.round(maxSamples*h/ratio)),data=pixels.data;
  const bg=settings.bg,active=new Uint8Array(gw*gh),heights=new Float32Array(gw*gh),base=settings.base,relief=settings.relief;
  const pixelAt=(x,y)=>{const ix=Math.min(pixels.width-1,Math.floor((x+.5)*pixels.width/gw)),iy=Math.min(pixels.height-1,Math.floor((y+.5)*pixels.height/gh)),p=(iy*pixels.width+ix)*4;return [data[p],data[p+1],data[p+2],data[p+3]];};
  const smooth=settings.smooth;
@@ -242,7 +242,7 @@ function downloadImage3D(){
 }
 function initImageTo3D(){
  if(!$("image3dPicker"))return;
- $("image3dPicker").addEventListener("change",e=>{if(e.target.files?.length){addFiles(e.target.files);refreshImage3DSource();const item=state.files.find(x=>x.file===e.target.files[0])||state.files[state.files.length-1];setImage3DItem(item);$("image3dSource").value=item.id;}e.target.value="";});
+ $("image3dPicker").addEventListener("change",e=>{if(e.target.files?.length){addFiles(e.target.files);showView("image3d");refreshImage3DSource();const item=state.files.find(x=>x.file===e.target.files[0])||state.files[state.files.length-1];setImage3DItem(item);$("image3dSource").value=item.id;}e.target.value="";});
  $("image3dSource").addEventListener("change",e=>setImage3DItem(itemById(e.target.value)));
  $("image3dMode").addEventListener("change",image3DControls);
  $("image3dGenerate").onclick=generateImage3D;$("image3dDownload").onclick=downloadImage3D;
