@@ -226,7 +226,7 @@ async function generateImage3D(){
   const controls=new mods.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,0,settings.relief/2);
   const max=Math.max(width,height);camera.position.set(max*1.25,max*.9,max*1.8);
   const resize=()=>{if(!stage.isConnected)return;camera.aspect=Math.max(1,stage.clientWidth)/Math.max(1,stage.clientHeight);camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight);};
-  const observer=new ResizeObserver(resize);observer.observe(stage);image3dModel={geometry:result.geometry,mesh,renderer,scene,camera,controls,resizeObserver:observer,settings};
+  const observer=new ResizeObserver(resize);observer.observe(stage);image3dModel={geometry:result.geometry,mesh,extraMeshes,renderer,scene,camera,controls,resizeObserver:observer,settings};
   const animate=()=>{if(image3dModel?.mesh!==mesh||!stage.isConnected)return;controls.update();renderer.render(scene,camera);requestAnimationFrame(animate);};animate();
   $("image3dStats").textContent=result.grid+" · "+result.triangles.toLocaleString()+" triangles";
   $("image3dStatus").textContent="Model generated. Inspect it, then export STL.";
