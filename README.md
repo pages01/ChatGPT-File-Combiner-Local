@@ -41,7 +41,7 @@ The Settings panel includes **Remember library on this device**. It is off by de
 
 The **AI Assist** workspace can optionally download `onnx-community/SmolLM2-360M-Instruct-ONNX` through Transformers.js. The app attempts WebGPU with a Q4F16 model (about 272 MB) when supported and falls back to a Q4 CPU/WASM model (about 388 MB). The download only begins when the user chooses **Download & enable AI**. Model weights are cached by the browser where supported. A user can unload the model from memory; this does not delete the browser cache.
 
-The assistant can summarize, explain or extract next steps from supported text, code, CSV and TSV files. It limits the text sent to the model to 6,500 characters per request. Model inference runs in the browser and file content is not sent to an AI server. The model/runtime must be downloaded from their public hosting services; after that, cached model files can be reused. This compact model is less capable than larger desktop models and its answers should be checked against the source.
+The assistant can summarize, explain, suggest filenames, review code or extract next steps from supported text, code, CSV/TSV, PDF, DOCX and XLS/XLSX/ODS files. It extracts PDF text from the document text layer (it does not OCR scanned pages), DOCX text with Mammoth, and up to three sheets of spreadsheet content. It limits the text sent to the model to 6,500 characters per request. Model inference runs in the browser and file content is not sent to an AI server. The model/runtime must be downloaded from their public hosting services; after that, cached model files can be reused. This compact model is less capable than larger desktop models and its answers should be checked against the source.
 
 ## ChatGPT preparation
 
