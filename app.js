@@ -99,7 +99,7 @@ function refreshStudioModels(){
  const select=$("studioModelSource");if(!select)return;
  const keep=select.value;select.innerHTML='<option value="">Choose a 3D model from your library</option>';
  state.files.filter(x=>category(x)==="model").forEach(item=>{const o=document.createElement("option");o.value=item.id;o.textContent=item.name+" · "+sizeText(item.blob.size);select.appendChild(o);});
- if(itemById(keep)&&category(itemById(keep))==="model")select.value=keep;
+ if(itemById(keep)&&category(itemById(keep))==="model")select.value=keep;else if(currentItem()&&category(currentItem())==="model")select.value=currentItem().id;
  $("studioOpenModel").disabled=!select.value;
 }
 function updateModelConvertNudge(){
