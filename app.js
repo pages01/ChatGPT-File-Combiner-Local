@@ -179,10 +179,20 @@ function image3DGeometry(mods,pixels,w,h,settings){
   const b00=mapPoint(x,y,0),b10=mapPoint(x+1,y,0),b01=mapPoint(x,y+1,0),b11=mapPoint(x+1,y+1,0);
   pushTri(b00,b10,b01);pushTri(b10,b11,b01);
   const wall=(a,b,c,d)=>{pushTri(a,b,c);pushTri(a,c,d);};
-  if(y===0||!cellOn(x,y-1))wall(p00,p10,b10,b00);
-  if(x===gw-1||!cellOn(x+1,y))wall(p10,p11,b11,b10);
-  if(y===gh-1||!cellOn(x,y+1))wall(p11,p01,b01,b11);
-  if(x===0||!cellOn(x-1,y))wall(p01,p00,b00,b01);
+  const baseP=(xx,yy)=>mapPoint(xx,yy,base);
+  const on=(xx,yy)=>xx>=0&&yy>=0&&xx<gw&&yy<gh&&active[yy*gw+xx]===1;
+  if(y===0)wall(p00,p10,b10,b00);
+  else if(!cellOn(x,y-1))wall(p00,p10,b10,b00);
+  else if(settings.mode==="extrude"&&!outline&&on(x,y)&&!on(x,y-1))wall(p00,p10,baseP(x+1,y),baseP(x,y));
+  if(x===gw-1)wall(p10,p11,b11,b10);
+  else if(!cellOn(x+1,y))wall(p10,p11,b11,b10);
+  else if(settings.mode==="extrude"&&!outline&&on(x,y)&&!on(x+1,y))wall(p10,p11,baseP(x+1,y+1),baseP(x+1,y));
+  if(y===gh-1)wall(p11,p01,b01,b11);
+  else if(!cellOn(x,y+1))wall(p11,p01,b01,b11);
+  else if(settings.mode==="extrude"&&!outline&&on(x,y)&&!on(x,y+1))wall(p11,p01,baseP(x,y+1),baseP(x+1,y+1));
+  if(x===0)wall(p01,p00,b00,b01);
+  else if(!cellOn(x-1,y))wall(p01,p00,b00,b01);
+  else if(settings.mode==="extrude"&&!outline&&on(x,y)&&!on(x-1,y))wall(p01,p00,baseP(x,y),baseP(x,y+1));
  }
  const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();return {geometry:geo,triangles:positions.length/9,grid:gw+" × "+gh};
 }
@@ -204,6 +214,14 @@ async function generateImage3D(){
   const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(stage.clientWidth,stage.clientHeight);stage.innerHTML="";stage.appendChild(renderer.domElement);
   scene.add(new T.HemisphereLight(0xffffff,0x555555,2));const light=new T.DirectionalLight(0xffffff,2);light.position.set(width,height,Math.max(width,height));scene.add(light);
   const mesh=new T.Mesh(result.geometry,new T.MeshStandardMaterial({color:0xb9b9b9,metalness:.12,roughness:.62,side:T.DoubleSide}));scene.add(mesh);
+  const extraMeshes=[];
+  if(settings.keyring){
+   const mat=new T.MeshStandardMaterial({color:0xb9b9b9,metalness:.12,roughness:.62});
+   const ring=new T.Mesh(new T.TorusGeometry(3.2,.85,10,32),mat);
+   ring.position.set(-width*.34,height*.5+4.2,settings.base+settings.relief*.5);scene.add(ring);extraMeshes.push(ring);
+   const tab=new T.Mesh(new T.BoxGeometry(7,5,1.8),mat.clone());
+   tab.position.set(-width*.34,height*.5+1.6,settings.base+settings.relief*.5);scene.add(tab);extraMeshes.push(tab);
+  }
   const controls=new mods.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,0,settings.relief/2);
   const max=Math.max(width,height);camera.position.set(max*1.25,max*.9,max*1.8);
   const resize=()=>{if(!stage.isConnected)return;camera.aspect=Math.max(1,stage.clientWidth)/Math.max(1,stage.clientHeight);camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight);};
