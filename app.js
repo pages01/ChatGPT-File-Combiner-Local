@@ -142,7 +142,7 @@ function image3DControls(){
  $("image3dInvert").disabled=mode==="lithophane";
 }
 function image3DDispose(){
- if(image3dModel){image3dModel.renderer.dispose();image3dModel.controls.dispose();image3dModel.resizeObserver?.disconnect();image3dModel=null;}
+ if(image3dModel){image3dModel.renderer.dispose();image3dModel.controls.dispose();image3dModel.resizeObserver?.disconnect();image3dModel.geometry?.dispose();image3dModel.extraMeshes?.forEach(x=>x.geometry?.dispose());image3dModel=null;}
  const stage=$("image3dStage");if(stage){stage.innerHTML='<div class="image3d-placeholder">◇<span>Your printable model will appear here</span></div>';}
 }
 function image3DGeometry(mods,pixels,w,h,settings){
