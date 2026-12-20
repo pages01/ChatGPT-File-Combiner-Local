@@ -158,14 +158,14 @@ function image3DGeometry(mods,pixels,w,h,settings){
  if(smooth>0){const copy=lum.slice(),r=Math.max(1,Math.round(smooth));for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){let sum=0,n=0;for(let yy=Math.max(0,y-r);yy<=Math.min(gh-1,y+r);yy++)for(let xx=Math.max(0,x-r);xx<=Math.min(gw-1,x+r);xx++){sum+=copy[yy*gw+xx];n++;}lum[y*gw+x]=sum/n;}}
  const positions=[],indices=[];
  const idx=(x,y)=>y*(gw+1)+x;
- const zAt=(x,y)=>{const xx=Math.min(gw-1,Math.max(0,x)),yy=Math.min(gh-1,Math.max(0,y)),v=lum[yy*gw+xx];return settings.mode==="lithophane"?base+relief*(1-v):settings.mode==="extrude"?base+relief:base+relief*v;};
+ const zAt=(x,y)=>{const xx=Math.min(gw-1,Math.max(0,x)),yy=Math.min(gh-1,Math.max(0,y)),v=lum[yy*gw+xx],on=active[yy*gw+xx]===1;return settings.mode==="lithophane"?base+relief*(1-v):settings.mode==="extrude"?(on?base+relief:base):base+relief*v;};
  const outline=settings.baseType==="outline"&&settings.mode==="extrude";
  const cellOn=(x,y)=>!outline||active[y*gw+x]===1;
  const mapPoint=(x,y,z)=>{
   let X=(x/gw-.5)*w,Y=(.5-y/gh)*h,Z=z;
   if(settings.mode==="lithophane"&&settings.shape!=="flat"){
-   const angle=(x/gw-.5)*(settings.shape==="cylinder"?Math.PI*1.7:Math.PI*.85),radius=w/(settings.shape==="cylinder"?Math.PI*1.7:Math.PI*.85);
-   X=Math.sin(angle)*radius;Z+=radius*(1-Math.cos(angle));
+   const angle=(x/gw-.5)*(settings.shape==="cylinder"?Math.PI*1.7:settings.shape==="sphere"?Math.PI*.95:Math.PI*.85),radius=w/(settings.shape==="cylinder"?Math.PI*1.7:Math.PI*.85);
+   if(settings.shape==="sphere"){const latitude=(.5-y/gh)*Math.PI*.8;X=Math.sin(angle)*Math.cos(latitude)*radius;Y=Math.sin(latitude)*radius;Z+=radius*(1-Math.cos(angle)*Math.cos(latitude));}else{X=Math.sin(angle)*radius;Z+=radius*(1-Math.cos(angle));}
   }
   return [X,Y,Z];
  };
@@ -196,7 +196,7 @@ async function generateImage3D(){
   const c=document.createElement("canvas");c.width=Math.max(2,Math.round(im.naturalWidth*scale));c.height=Math.max(2,Math.round(im.naturalHeight*scale));
   const ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(im,0,0,c.width,c.height);
   const hex=$("image3dBgColor").value.replace("#",""),bg=[parseInt(hex.slice(0,2),16),parseInt(hex.slice(2,4),16),parseInt(hex.slice(4,6),16)];
-  const settings={detail:Math.min(detail,384),base:Math.max(0,+$("image3dBase").value||0),relief:Math.max(.1,+$("image3dRelief").value||3),mode:$("image3dMode").value,shape:$("image3dShape").value,invert:$("image3dInvert").checked,contrast:+$("image3dContrast").value/100,smooth:+$("image3dSmooth").value,removeBg:$("image3dRemoveBg").checked,tolerance:+$("image3dTolerance").value/100,bg: bg.map(v=>v),baseType:$("image3dBaseType").value};
+  const settings={detail:Math.min(detail,384),width:width,height:height,keyring:$("image3dKeyring").checked,base:Math.max(0,+$("image3dBase").value||0),relief:Math.max(.1,+$("image3dRelief").value||3),mode:$("image3dMode").value,shape:$("image3dShape").value,invert:$("image3dInvert").checked,contrast:+$("image3dContrast").value/100,smooth:+$("image3dSmooth").value,removeBg:$("image3dRemoveBg").checked,tolerance:+$("image3dTolerance").value/100,bg: bg.map(v=>v),baseType:$("image3dBaseType").value};
   const result=image3DGeometry(await getThree(),ctx.getImageData(0,0,c.width,c.height),width,height,settings);
   image3DDispose();
   const mods=await getThree(),T=mods.THREE,stage=$("image3dStage"),scene=new T.Scene();scene.background=new T.Color(0x111111);
@@ -229,7 +229,7 @@ function initImageTo3D(){
  $("image3dGenerate").onclick=generateImage3D;$("image3dDownload").onclick=downloadImage3D;
  ["image3dContrast","image3dSmooth","image3dTolerance"].forEach(id=>$(id).addEventListener("input",()=>{$(id+"Value").textContent=$(id).value;}));
  document.querySelectorAll(".nav-tab").forEach(b=>{if(b.dataset.view==="image3d")b.addEventListener("click",refreshImage3DSource);});
- image3DControls();refreshImage3DSource();
+ image3DControls();refreshImage3DSource();\n $("image3dWidth").addEventListener("change",()=>{if(!$("image3dLock").checked||!image3dItem)return;const im=new Image();im.onload=()=>{$("image3dHeight").value=(+$("image3dWidth").value*im.naturalHeight/im.naturalWidth).toFixed(1);};im.src=blobUrl(image3dItem);});\n $("image3dHeight").addEventListener("change",()=>{if(!$("image3dLock").checked||!image3dItem)return;const im=new Image();im.onload=()=>{$("image3dWidth").value=(+$("image3dHeight").value*im.naturalWidth/im.naturalHeight).toFixed(1);};im.src=blobUrl(image3dItem);});
 }
 function initFoldableLayout(){
  const update=()=>{
