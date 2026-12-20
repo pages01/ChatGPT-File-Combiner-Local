@@ -29,10 +29,10 @@
     <div class="image3d-section"><label class="field-label" for="image3dShape">SHAPE</label><select id="image3dShape"><option value="flat">Flat</option><option value="arc">Arc</option><option value="cylinder">Cylinder</option><option value="sphere">Sphere segment</option></select></div>
     <div class="image3d-section"><label class="field-label" for="image3dUnits">DIMENSION UNITS</label><select id="image3dUnits"><option value="mm">Millimeters (mm)</option><option value="in">Inches (in)</option></select></div>
     <div class="image3d-grid">
-     <label class="field-label">WIDTH <input id="image3dWidth" type="number" min="5" max="400" step="1" value="100"></label>
-     <label class="field-label">HEIGHT <input id="image3dHeight" type="number" min="5" max="400" step="1" value="100"></label>
-     <label class="field-label">BASE (mm) <input id="image3dBase" type="number" min="0" max="30" step=".1" value="2"></label>
-     <label class="field-label">RELIEF (mm) <input id="image3dRelief" type="number" min=".1" max="30" step=".1" value="3"></label>
+     <label class="field-label">WIDTH (selected units) <input id="image3dWidth" type="number" min="5" max="400" step="1" value="100"></label>
+     <label class="field-label">HEIGHT (selected units) <input id="image3dHeight" type="number" min="5" max="400" step="1" value="100"></label>
+     <label class="field-label">BASE (selected units) <input id="image3dBase" type="number" min="0" max="30" step=".1" value="2"></label>
+     <label class="field-label">RELIEF (selected units) <input id="image3dRelief" type="number" min=".1" max="30" step=".1" value="3"></label>
     </div>
     <label class="image3d-check"><input id="image3dLock" type="checkbox" checked> Lock image aspect ratio</label>
     <div class="image3d-section"><label class="field-label" for="image3dDetail">MESH DETAIL</label><select id="image3dDetail"><option value="96">Draft · 96 samples</option><option value="160" selected>Standard · 160 samples</option><option value="256">High · 256 samples</option><option value="384">Ultra · 384 samples</option></select></div>
