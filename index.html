@@ -27,7 +27,8 @@
     <div class="image3d-upload"><label for="image3dPicker" class="button primary">Choose an image</label><input id="image3dPicker" type="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/avif,image/gif"><select id="image3dSource" aria-label="Image from library"><option value="">Or choose from library</option></select><small>PNG, JPG, WebP, BMP and other browser-decodable images</small></div>
     <div class="image3d-section"><label class="field-label" for="image3dMode">CONVERSION MODE</label><select id="image3dMode"><option value="heightmap">Heightmap relief</option><option value="extrude">Extruded artwork / silhouette</option><option value="lithophane">Lithophane</option></select><small id="image3dModeHelp">Brightness controls surface height.</small></div>
     <div class="image3d-section"><label class="field-label" for="image3dShape">SHAPE</label><select id="image3dShape"><option value="flat">Flat</option><option value="arc">Arc</option><option value="cylinder">Cylinder</option><option value="sphere">Sphere segment</option></select></div>
-    <div class="image3d-section"><label class="field-label" for="image3dUnits">DIMENSION UNITS</label><select id="image3dUnits"><option value="mm">Millimeters (mm)</option><option value="in">Inches (in)</option></select></div>\n    <div class="image3d-grid">
+    <div class="image3d-section"><label class="field-label" for="image3dUnits">DIMENSION UNITS</label><select id="image3dUnits"><option value="mm">Millimeters (mm)</option><option value="in">Inches (in)</option></select></div>
+    <div class="image3d-grid">
      <label class="field-label">WIDTH <input id="image3dWidth" type="number" min="5" max="400" step="1" value="100"></label>
      <label class="field-label">HEIGHT <input id="image3dHeight" type="number" min="5" max="400" step="1" value="100"></label>
      <label class="field-label">BASE (mm) <input id="image3dBase" type="number" min="0" max="30" step=".1" value="2"></label>
@@ -38,7 +39,7 @@
     <div class="image3d-section"><label class="field-label" for="image3dContrast">CONTRAST <output id="image3dContrastValue">100%</output></label><input id="image3dContrast" type="range" min="25" max="250" value="100"></div>
     <div class="image3d-section"><label class="field-label" for="image3dSmooth">SMOOTHING <output id="image3dSmoothValue">0</output></label><input id="image3dSmooth" type="range" min="0" max="4" step=".25" value="0"></div>
     <div class="image3d-section"><label class="field-label" for="image3dTolerance">BACKGROUND TOLERANCE <output id="image3dToleranceValue">18</output></label><input id="image3dTolerance" type="range" min="0" max="100" value="18"></div>
-    <label class="image3d-check"><input id="image3dRemoveBg" type="checkbox"> Remove specified background</label>
+    <label class="image3d-check"><input id="image3dRemoveBg" type="checkbox" checked> Remove specified background</label>
     <label class="field-label">BACKGROUND COLOR <input id="image3dBgColor" type="color" value="#ffffff"></label>
     <label class="image3d-check"><input id="image3dInvert" type="checkbox"> Invert brightness / relief</label>
     <div class="image3d-section"><label class="field-label" for="image3dBaseType">BASE STYLE</label><select id="image3dBaseType"><option value="rectangle">Solid rectangular base</option><option value="outline">Follow artwork outline</option></select></div>
