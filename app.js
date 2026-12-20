@@ -119,7 +119,131 @@ async function makeContactSheets(items){const opts=prepImageOptions(),loaded=[];
 async function makeTextBundle(items){const max=(+$("textLimit").value||450)*1048576,parts=[];let current="",size=0,no=1;for(const item of items){const text=await item.blob.text(),block="\n\n"+"=".repeat(76)+"\nSOURCE: "+item.path+"\n"+"=".repeat(76)+"\n\n"+text;if(size+block.length>max&&current){parts.push(current);current="";size=0;}current+=block;size+=block.length;}if(current)parts.push(current);parts.forEach((body,i)=>addOutput("chatgpt-text-"+String(i+1).padStart(2,"0")+".txt",new Blob(["ULTIMATE FILE SUITE · CHATGPT TEXT BUNDLE\nFILES INCLUDED: "+items.length+"\n"+body],{type:"text/plain;charset=utf-8"}),items.length,"Readable text and code"));}
 async function makeVideoPreviews(videos){let frames=[];for(const item of videos){try{const v=document.createElement("video");v.muted=true;v.preload="auto";v.playsInline=true;await new Promise((res,rej)=>{v.onloadedmetadata=res;v.onerror=rej;v.src=blobUrl(item);v.load();});const t=Math.min(.5,v.duration/2);await new Promise((res,rej)=>{v.onseeked=res;v.onerror=rej;v.currentTime=t;});const c=document.createElement("canvas"),scale=Math.min(1,500/Math.max(v.videoWidth,v.videoHeight));c.width=Math.round(v.videoWidth*scale);c.height=Math.round(v.videoHeight*scale);c.getContext("2d").drawImage(v,0,0,c.width,c.height);frames.push({name:item.name,canvas:c});v.pause();}catch(e){console.info("Video preview skipped for",item.name);}}if(!frames.length)return;const cols=2,pad=20,w=500,h=300,canvas=document.createElement("canvas");canvas.width=pad*2+cols*w;canvas.height=pad*2+Math.ceil(frames.length/cols)*(h+34);const ctx=canvas.getContext("2d");ctx.fillStyle="#eef1f6";ctx.fillRect(0,0,canvas.width,canvas.height);frames.forEach((x,i)=>{const px=pad+(i%cols)*w,py=pad+Math.floor(i/cols)*(h+34),k=Math.min(w/x.canvas.width,h/x.canvas.height);ctx.drawImage(x.canvas,px+(w-x.canvas.width*k)/2,py+(h-x.canvas.height*k)/2,x.canvas.width*k,x.canvas.height*k);ctx.fillStyle="#1d2a3d";ctx.font="12px system-ui";ctx.fillText(x.name,px,py+h+5,w-8);});addOutput("chatgpt-video-storyboard.png",await canvasBlob(canvas,"image/png"),frames.length,"Optional video frame preview; videos untouched");}
 async function runPrep(){if(!state.files.length)return;const btn=$("runPrep");btn.disabled=true;state.outputs=[];$("prepProgress").style.width="2%";$("prepStatus").textContent="Analyzing your library…";try{const images=$("bundleImages").checked?state.files.filter(x=>category(x)==="image"):[],texts=$("bundleText").checked?state.files.filter(x=>category(x)==="code"):[],native=state.files.filter(x=>!images.includes(x)&&!texts.includes(x));if(images.length){$("prepStatus").textContent="Creating readable image sheets…";await makeContactSheets(images);$("prepProgress").style.width="35%";}if(texts.length){$("prepStatus").textContent="Combining text and code…";await makeTextBundle(texts);$("prepProgress").style.width="60%";}if($("videoFrames").checked){$("prepStatus").textContent="Creating optional video storyboards…";await makeVideoPreviews(state.files.filter(x=>category(x)==="media"&&videoExt.has(ext(x.name))));}$("prepProgress").style.width="75%";native.forEach(item=>addOutput(item.name,item.blob,1,"Original format preserved; not recompressed"));$("prepProgress").style.width="100%";renderPrepOutputs();$("prepStatus").textContent="Done. "+state.outputs.length+" output files are ready. No ZIP files were made.";toast("ChatGPT preparation finished.");}catch(e){$("prepStatus").textContent="Preparation stopped: "+e.message;renderPrepOutputs();}finally{btn.disabled=!state.files.length;}}
-function initialize(){document.querySelectorAll(".nav-tab").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));$("filePicker").addEventListener("change",e=>{addFiles(e.target.files);e.target.value="";});$("folderPicker").addEventListener("change",e=>{addFiles(e.target.files);e.target.value="";});$("folderButton").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();$("folderPicker").click();});$("dropzone").addEventListener("dragover",e=>{e.preventDefault();$("dropzone").classList.add("over");});$("dropzone").addEventListener("dragleave",()=> $("dropzone").classList.remove("over"));$("dropzone").addEventListener("drop",e=>{e.preventDefault();$("dropzone").classList.remove("over");addFiles(e.dataTransfer.files);});$("searchFiles").addEventListener("input",renderLibrary);$("typeFilter").addEventListener("change",renderLibrary);$("downloadCurrent").onclick=()=>{const item=currentItem();if(item&&state.editorItemId===item.id)saveTextEditor(item);downloadItem(item);};$("clearLibrary").onclick=clearLibrary;$("removeCurrent").onclick=()=>{if(state.selectedId)removeItem(state.selectedId);};$("convertSource").addEventListener("change",()=>{state.convertId=$("convertSource").value;updateConverter();});$("convertTarget").addEventListener("change",updateConversionDescription);$("convertButton").onclick=convertSelected;$("runPrep").onclick=runPrep;$("chatgptPlan").addEventListener("change",()=>{updatePrepCount();renderPrepOutputs();});$("clearOutputs").onclick=()=>{state.outputs=[];renderPrepOutputs();};$("appearance").addEventListener("change",applyAppearance);$("themeButton").onclick=()=>{const light=!document.body.classList.contains("light");document.body.classList.toggle("light",light);$("appearance").value=light?"light":"dark";localStorage.setItem("ufs-theme",light?"light":"dark");};$("editorSize").addEventListener("change",()=>{localStorage.setItem("ufs-editor-size",$("editorSize").value);if(state.editor)state.editor.getWrapperElement().style.fontSize=$("editorSize").value+"px";});$("editorLineNumbers").addEventListener("change",()=>{localStorage.setItem("ufs-line-numbers",String($("editorLineNumbers").checked));if(state.editor)state.editor.setOption("lineNumbers",$("editorLineNumbers").checked);});$("editorWordWrap").addEventListener("change",()=>{localStorage.setItem("ufs-word-wrap",String($("editorWordWrap").checked));if(state.editor)state.editor.setOption("lineWrapping",$("editorWordWrap").checked);});$("sortFiles").addEventListener("change",()=>{localStorage.setItem("ufs-sort", $("sortFiles").value);renderLibrary();});$("defaultImageFormat").addEventListener("change",()=>{localStorage.setItem("ufs-image-format",$("defaultImageFormat").value);});$("reduceMotion").addEventListener("change",()=>{document.body.classList.toggle("reduce-motion",$("reduceMotion").checked);localStorage.setItem("ufs-reduce-motion",String($("reduceMotion").checked));});$("confirmClear").addEventListener("change",()=>localStorage.setItem("ufs-confirm",String($("confirmClear").checked)));document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="o"){e.preventDefault();$("filePicker").click();}});const saved=localStorage.getItem("ufs-theme");if(saved){$("appearance").value=saved;applyAppearance();}const sizePref=localStorage.getItem("ufs-editor-size");if(sizePref)$("editorSize").value=sizePref;const linePref=localStorage.getItem("ufs-line-numbers");if(linePref!==null)$("editorLineNumbers").checked=linePref==="true";const wrapPref=localStorage.getItem("ufs-word-wrap");if(wrapPref!==null)$("editorWordWrap").checked=wrapPref==="true";const sortPref=localStorage.getItem("ufs-sort");if(sortPref)$("sortFiles").value=sortPref;const imgPref=localStorage.getItem("ufs-image-format");if(imgPref)$("defaultImageFormat").value=imgPref;const motionPref=localStorage.getItem("ufs-reduce-motion");if(motionPref!==null){$("reduceMotion").checked=motionPref==="true";document.body.classList.toggle("reduce-motion",$("reduceMotion").checked);}const confirmPref=localStorage.getItem("ufs-confirm");if(confirmPref!==null)$("confirmClear").checked=confirmPref==="true";updatePrepCount();renderLibrary();updateConverter();}
+
+/* Image-to-3D local mesh workshop */
+let image3dItem=null,image3dModel=null,image3dScene=null;
+function refreshImage3DSource(){
+ const sel=$("image3dSource");if(!sel)return;const keep=sel.value;
+ sel.innerHTML='<option value="">Choose from library</option>';
+ state.files.filter(x=>category(x)==="image").forEach(x=>{const o=document.createElement("option");o.value=x.id;o.textContent=x.name;sel.appendChild(o);});
+ if(itemById(keep))sel.value=keep;
+}
+function setImage3DItem(item){
+ if(!item||category(item)!=="image")return;
+ image3dItem=item;$("image3dGenerate").disabled=false;
+ $("image3dStatus").textContent="Ready: "+item.name;
+ const url=blobUrl(item),im=new Image();im.onload=()=>{const w=+$("image3dWidth").value||100,h=Math.max(5,w*im.naturalHeight/im.naturalWidth);$("image3dHeight").value=h.toFixed(1);};im.src=url;
+}
+function image3DControls(){
+ const mode=$("image3dMode").value,shape=$("image3dShape");
+ $("image3dModeHelp").textContent=mode==="heightmap"?"Pixel brightness becomes raised and lowered surface detail.":mode==="extrude"?"Image opacity or background removal defines the extruded silhouette.":"Dark areas become thicker so light can pass through thin areas.";
+ shape.disabled=mode!=="lithophane";
+ if(mode!=="lithophane")shape.value="flat";
+ $("image3dInvert").disabled=mode==="lithophane";
+}
+function image3DDispose(){
+ if(image3dModel){image3dModel.renderer.dispose();image3dModel.controls.dispose();image3dModel.resizeObserver?.disconnect();image3dModel=null;}
+ const stage=$("image3dStage");if(stage){stage.innerHTML='<div class="image3d-placeholder">◇<span>Your printable model will appear here</span></div>';}
+}
+function image3DGeometry(mods,pixels,w,h,settings){
+ const T=mods.THREE,gw=settings.detail,gh=Math.max(2,Math.round(gw*h/w)),data=pixels.data;
+ const bg=settings.bg,active=new Uint8Array(gw*gh),heights=new Float32Array(gw*gh),base=settings.base,relief=settings.relief;
+ const pixelAt=(x,y)=>{const ix=Math.min(pixels.width-1,Math.floor((x+.5)*pixels.width/gw)),iy=Math.min(pixels.height-1,Math.floor((y+.5)*pixels.height/gh)),p=(iy*pixels.width+ix)*4;return [data[p],data[p+1],data[p+2],data[p+3]];};
+ const smooth=settings.smooth;
+ let lum=new Float32Array(gw*gh);
+ for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){const p=pixelAt(x,y);let l=(.2126*p[0]+.7152*p[1]+.0722*p[2])/255;if(settings.invert)l=1-l;l= Math.max(0,Math.min(1,(l-.5)*(settings.contrast)+.5));lum[y*gw+x]=l;
+  const dist=Math.sqrt((p[0]-bg[0])**2+(p[1]-bg[1])**2+(p[2]-bg[2])**2)/441.67;
+  active[y*gw+x]=settings.mode==="extrude"?(settings.removeBg?(p[3]>12&&dist>settings.tolerance):p[3]>12):1;
+ }
+ if(smooth>0){const copy=lum.slice(),r=Math.max(1,Math.round(smooth));for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){let sum=0,n=0;for(let yy=Math.max(0,y-r);yy<=Math.min(gh-1,y+r);yy++)for(let xx=Math.max(0,x-r);xx<=Math.min(gw-1,x+r);xx++){sum+=copy[yy*gw+xx];n++;}lum[y*gw+x]=sum/n;}}
+ const positions=[],indices=[];
+ const idx=(x,y)=>y*(gw+1)+x;
+ const zAt=(x,y)=>{const xx=Math.min(gw-1,Math.max(0,x)),yy=Math.min(gh-1,Math.max(0,y)),v=lum[yy*gw+xx];return settings.mode==="lithophane"?base+relief*(1-v):settings.mode==="extrude"?base+relief:base+relief*v;};
+ const outline=settings.baseType==="outline"&&settings.mode==="extrude";
+ const cellOn=(x,y)=>!outline||active[y*gw+x]===1;
+ const mapPoint=(x,y,z)=>{
+  let X=(x/gw-.5)*w,Y=(.5-y/gh)*h,Z=z;
+  if(settings.mode==="lithophane"&&settings.shape!=="flat"){
+   const angle=(x/gw-.5)*(settings.shape==="cylinder"?Math.PI*1.7:Math.PI*.85),radius=w/(settings.shape==="cylinder"?Math.PI*1.7:Math.PI*.85);
+   X=Math.sin(angle)*radius;Z+=radius*(1-Math.cos(angle));
+  }
+  return [X,Y,Z];
+ };
+ const pushTri=(a,b,c)=>{positions.push(...a,...b,...c);};
+ const dx=w/gw,dy=h/gh;
+ for(let y=0;y<gh;y++)for(let x=0;x<gw;x++){
+  if(!cellOn(x,y))continue;
+  const x0=x*dx-w/2,x1=(x+1)*dx-w/2,y0=h/2-y*dy,y1=h/2-(y+1)*dy;
+  const p00=mapPoint(x,y,zAt(x,y)),p10=mapPoint(x+1,y,zAt(x+1,y)),p01=mapPoint(x,y+1,zAt(x,y+1)),p11=mapPoint(x+1,y+1,zAt(x+1,y+1));
+  pushTri(p00,p01,p10);pushTri(p10,p01,p11);
+  const b00=mapPoint(x,y,0),b10=mapPoint(x+1,y,0),b01=mapPoint(x,y+1,0),b11=mapPoint(x+1,y+1,0);
+  pushTri(b00,b10,b01);pushTri(b10,b11,b01);
+  const wall=(a,b,c,d)=>{pushTri(a,b,c);pushTri(a,c,d);};
+  if(y===0||!cellOn(x,y-1))wall(p00,p10,b10,b00);
+  if(x===gw-1||!cellOn(x+1,y))wall(p10,p11,b11,b10);
+  if(y===gh-1||!cellOn(x,y+1))wall(p11,p01,b01,b11);
+  if(x===0||!cellOn(x-1,y))wall(p01,p00,b00,b01);
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute("position",new T.Float32BufferAttribute(positions,3));geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();return {geometry:geo,triangles:positions.length/9,grid:gw+" × "+gh};
+}
+async function generateImage3D(){
+ if(!image3dItem)return;const btn=$("image3dGenerate");btn.disabled=true;$("image3dStatus").textContent="Building mesh locally…";
+ try{
+  const im=new Image();im.src=blobUrl(image3dItem);await im.decode();
+  const width=Math.max(5,Math.min(400,+$("image3dWidth").value||100));
+  const height=Math.max(5,Math.min(400,+$("image3dHeight").value||100));
+  const detail=+$("image3dDetail").value,scale=Math.min(1,detail/Math.max(im.naturalWidth,im.naturalHeight));
+  const c=document.createElement("canvas");c.width=Math.max(2,Math.round(im.naturalWidth*scale));c.height=Math.max(2,Math.round(im.naturalHeight*scale));
+  const ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(im,0,0,c.width,c.height);
+  const hex=$("image3dBgColor").value.replace("#",""),bg=[parseInt(hex.slice(0,2),16),parseInt(hex.slice(2,4),16),parseInt(hex.slice(4,6),16)];
+  const settings={detail:Math.min(detail,384),base:Math.max(0,+$("image3dBase").value||0),relief:Math.max(.1,+$("image3dRelief").value||3),mode:$("image3dMode").value,shape:$("image3dShape").value,invert:$("image3dInvert").checked,contrast:+$("image3dContrast").value/100,smooth:+$("image3dSmooth").value,removeBg:$("image3dRemoveBg").checked,tolerance:+$("image3dTolerance").value/100,bg: bg.map(v=>v),baseType:$("image3dBaseType").value};
+  const result=image3DGeometry(await getThree(),ctx.getImageData(0,0,c.width,c.height),width,height,settings);
+  image3DDispose();
+  const mods=await getThree(),T=mods.THREE,stage=$("image3dStage"),scene=new T.Scene();scene.background=new T.Color(0x111111);
+  const camera=new T.PerspectiveCamera(42,Math.max(1,stage.clientWidth)/Math.max(1,stage.clientHeight),.01,5000);camera.position.set(width*1.25,height*.9,Math.max(width,height)*1.8);
+  const renderer=new T.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(stage.clientWidth,stage.clientHeight);stage.innerHTML="";stage.appendChild(renderer.domElement);
+  scene.add(new T.HemisphereLight(0xffffff,0x555555,2));const light=new T.DirectionalLight(0xffffff,2);light.position.set(width,height,Math.max(width,height));scene.add(light);
+  const mesh=new T.Mesh(result.geometry,new T.MeshStandardMaterial({color:0xb9b9b9,metalness:.12,roughness:.62,side:T.DoubleSide}));scene.add(mesh);
+  const controls=new mods.OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,0,settings.relief/2);
+  const max=Math.max(width,height);camera.position.set(max*1.25,max*.9,max*1.8);
+  const resize=()=>{if(!stage.isConnected)return;camera.aspect=Math.max(1,stage.clientWidth)/Math.max(1,stage.clientHeight);camera.updateProjectionMatrix();renderer.setSize(stage.clientWidth,stage.clientHeight);};
+  const observer=new ResizeObserver(resize);observer.observe(stage);image3dModel={geometry:result.geometry,mesh,renderer,scene,camera,controls,resizeObserver:observer,settings};
+  const animate=()=>{if(image3dModel?.mesh!==mesh||!stage.isConnected)return;controls.update();renderer.render(scene,camera);requestAnimationFrame(animate);};animate();
+  $("image3dStats").textContent=result.grid+" · "+result.triangles.toLocaleString()+" triangles";
+  $("image3dStatus").textContent="Model generated. Inspect it, then export STL.";
+  $("image3dDownload").disabled=false;
+ }catch(e){$("image3dStatus").textContent="Could not generate model: "+e.message;toast("Image-to-3D generation failed.");}
+ finally{btn.disabled=!image3dItem;}
+}
+function downloadImage3D(){
+ if(!image3dModel)return;const format=$("image3dFormat").value,mods=threeMods,exporter=new mods.STLExporter();
+ const data=exporter.parse(image3dModel.scene,{binary:format==="binary"});
+ const blob=new Blob([data],{type:"model/stl"}),name=(image3dItem?.name||"image").replace(/\.[^.]+$/,"")+"-relief.stl";
+ const out=addBlob(name,blob,true);toast("STL added to your library.");
+}
+function initImageTo3D(){
+ if(!$("image3dPicker"))return;
+ $("image3dPicker").addEventListener("change",e=>{if(e.target.files?.length){addFiles(e.target.files);refreshImage3DSource();const item=state.files.find(x=>x.file===e.target.files[0])||state.files[state.files.length-1];setImage3DItem(item);$("image3dSource").value=item.id;}e.target.value="";});
+ $("image3dSource").addEventListener("change",e=>setImage3DItem(itemById(e.target.value)));
+ $("image3dMode").addEventListener("change",image3DControls);
+ $("image3dGenerate").onclick=generateImage3D;$("image3dDownload").onclick=downloadImage3D;
+ ["image3dContrast","image3dSmooth","image3dTolerance"].forEach(id=>$(id).addEventListener("input",()=>{$(id+"Value").textContent=$(id).value;}));
+ document.querySelectorAll(".nav-tab").forEach(b=>{if(b.dataset.view==="image3d")b.addEventListener("click",refreshImage3DSource);});
+ image3DControls();refreshImage3DSource();
+}
+function initFoldableLayout(){
+ const update=()=>{
+  const posture=navigator.devicePosture?.type||"unknown";
+  document.documentElement.dataset.posture=posture;
+  const segments=window.viewport?.segments;
+  document.documentElement.dataset.segmentCount=segments?.length||1;
+  document.documentElement.dataset.segmentLayout=segments?.length===2?(segments[0].x!==segments[1].x?"horizontal":"vertical"):"single";
+ };
+ update();window.addEventListener("resize",update);window.visualViewport?.addEventListener("resize",update);
+ navigator.devicePosture?.addEventListener?.("change",update);
+ window.viewport?.addEventListener?.("segmentschange",update);
+}
+\nfunction initialize(){document.querySelectorAll(".nav-tab").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));$("filePicker").addEventListener("change",e=>{addFiles(e.target.files);e.target.value="";});$("folderPicker").addEventListener("change",e=>{addFiles(e.target.files);e.target.value="";});$("folderButton").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();$("folderPicker").click();});$("dropzone").addEventListener("dragover",e=>{e.preventDefault();$("dropzone").classList.add("over");});$("dropzone").addEventListener("dragleave",()=> $("dropzone").classList.remove("over"));$("dropzone").addEventListener("drop",e=>{e.preventDefault();$("dropzone").classList.remove("over");addFiles(e.dataTransfer.files);});$("searchFiles").addEventListener("input",renderLibrary);$("typeFilter").addEventListener("change",renderLibrary);$("downloadCurrent").onclick=()=>{const item=currentItem();if(item&&state.editorItemId===item.id)saveTextEditor(item);downloadItem(item);};$("clearLibrary").onclick=clearLibrary;$("removeCurrent").onclick=()=>{if(state.selectedId)removeItem(state.selectedId);};$("convertSource").addEventListener("change",()=>{state.convertId=$("convertSource").value;updateConverter();});$("convertTarget").addEventListener("change",updateConversionDescription);$("convertButton").onclick=convertSelected;$("runPrep").onclick=runPrep;$("chatgptPlan").addEventListener("change",()=>{updatePrepCount();renderPrepOutputs();});$("clearOutputs").onclick=()=>{state.outputs=[];renderPrepOutputs();};$("appearance").addEventListener("change",applyAppearance);$("themeButton").onclick=()=>{const light=!document.body.classList.contains("light");document.body.classList.toggle("light",light);$("appearance").value=light?"light":"dark";localStorage.setItem("ufs-theme",light?"light":"dark");};$("editorSize").addEventListener("change",()=>{localStorage.setItem("ufs-editor-size",$("editorSize").value);if(state.editor)state.editor.getWrapperElement().style.fontSize=$("editorSize").value+"px";});$("editorLineNumbers").addEventListener("change",()=>{localStorage.setItem("ufs-line-numbers",String($("editorLineNumbers").checked));if(state.editor)state.editor.setOption("lineNumbers",$("editorLineNumbers").checked);});$("editorWordWrap").addEventListener("change",()=>{localStorage.setItem("ufs-word-wrap",String($("editorWordWrap").checked));if(state.editor)state.editor.setOption("lineWrapping",$("editorWordWrap").checked);});$("sortFiles").addEventListener("change",()=>{localStorage.setItem("ufs-sort", $("sortFiles").value);renderLibrary();});$("defaultImageFormat").addEventListener("change",()=>{localStorage.setItem("ufs-image-format",$("defaultImageFormat").value);});$("reduceMotion").addEventListener("change",()=>{document.body.classList.toggle("reduce-motion",$("reduceMotion").checked);localStorage.setItem("ufs-reduce-motion",String($("reduceMotion").checked));});$("confirmClear").addEventListener("change",()=>localStorage.setItem("ufs-confirm",String($("confirmClear").checked)));document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="o"){e.preventDefault();$("filePicker").click();}});const saved=localStorage.getItem("ufs-theme");if(saved){$("appearance").value=saved;applyAppearance();}const sizePref=localStorage.getItem("ufs-editor-size");if(sizePref)$("editorSize").value=sizePref;const linePref=localStorage.getItem("ufs-line-numbers");if(linePref!==null)$("editorLineNumbers").checked=linePref==="true";const wrapPref=localStorage.getItem("ufs-word-wrap");if(wrapPref!==null)$("editorWordWrap").checked=wrapPref==="true";const sortPref=localStorage.getItem("ufs-sort");if(sortPref)$("sortFiles").value=sortPref;const imgPref=localStorage.getItem("ufs-image-format");if(imgPref)$("defaultImageFormat").value=imgPref;const motionPref=localStorage.getItem("ufs-reduce-motion");if(motionPref!==null){$("reduceMotion").checked=motionPref==="true";document.body.classList.toggle("reduce-motion",$("reduceMotion").checked);}const confirmPref=localStorage.getItem("ufs-confirm");if(confirmPref!==null)$("confirmClear").checked=confirmPref==="true";updatePrepCount();renderLibrary();updateConverter();initImageTo3D();initFoldableLayout();}
 function applyAppearance(){const v=$("appearance").value;document.body.classList.toggle("light",v==="light"||(v==="system"&&window.matchMedia("(prefers-color-scheme: light)").matches));localStorage.setItem("ufs-theme",v);}
 initialize();
 })();
