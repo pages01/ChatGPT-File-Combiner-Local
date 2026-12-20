@@ -745,3 +745,24 @@ a{color:#e1e1e1}
  .sidebar{grid-row:1}
  .main-area{grid-row:3}
 }
+
+/* Interaction and accessibility polish */
+:where(button,a,input,select,textarea,[role="button"]){-webkit-tap-highlight-color:transparent}
+:where(button,a,input,select,textarea,[role="button"]):focus-visible{outline:2px solid #f0f0f0;outline-offset:3px}
+button,.button,.nav-tab,.file-row{touch-action:manipulation}
+button:disabled,.button:disabled{cursor:not-allowed;opacity:.58}
+::selection{background:rgba(235,235,235,.24);color:inherit}
+html{scrollbar-gutter:stable}
+body{overscroll-behavior-y:contain}
+.image3d-stage,.model-stage{overscroll-behavior:contain}
+.image3d-stage canvas,.model-stage canvas{touch-action:none;user-select:none;-webkit-user-select:none}
+@media(max-width:760px){
+ .workspace-nav{scroll-snap-type:x proximity}
+ .nav-tab{scroll-snap-align:start}
+ .image3d-preview{min-width:0}
+ .image3d-preview-foot{text-align:center;line-height:1.5}
+ .converter-card,.prep-card,.settings-card{min-width:0}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+}
