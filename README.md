@@ -30,6 +30,10 @@ The converter only enables routes implemented by the app:
 
 Conversions create new files in the library and leave the source file unchanged. Browser codec and decoder support affects which image/media files can be opened. Some glTF files rely on external texture or buffer files; GLB is generally the most portable single-file model format.
 
+### Optional on-device library saving
+
+The Settings panel includes **Remember library on this device**. It is off by default. When enabled, file copies and generated outputs are stored in the browser's IndexedDB database and restored on the next visit to the same browser profile. Turning the setting off clears the saved copies; clearing the library also clears the persisted library. Browser storage quotas and private-browsing restrictions can prevent saving, so keep independent backups of important files.
+
 ## ChatGPT preparation
 
 - Combines selected images into labeled contact sheets with configurable layout, tile size, output format and size ceiling.
