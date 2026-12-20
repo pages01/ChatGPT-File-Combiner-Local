@@ -206,7 +206,7 @@ async function generateImage3D(){
   const c=document.createElement("canvas");c.width=Math.max(2,Math.round(im.naturalWidth*scale));c.height=Math.max(2,Math.round(im.naturalHeight*scale));
   const ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(im,0,0,c.width,c.height);
   const hex=$("image3dBgColor").value.replace("#",""),bg=[parseInt(hex.slice(0,2),16),parseInt(hex.slice(2,4),16),parseInt(hex.slice(4,6),16)];
-  const settings={detail:Math.min(detail,384),width:width,height:height,keyring:$("image3dKeyring").checked,base:Math.max(0,+$("image3dBase").value||0),relief:Math.max(.1,+$("image3dRelief").value||3),mode:$("image3dMode").value,shape:$("image3dShape").value,invert:$("image3dInvert").checked,contrast:+$("image3dContrast").value/100,smooth:+$("image3dSmooth").value,removeBg:$("image3dRemoveBg").checked,tolerance:+$("image3dTolerance").value/100,bg: bg.map(v=>v),baseType:$("image3dBaseType").value};
+  const settings={detail:Math.min(detail,384),width:width,height:height,keyring:$("image3dKeyring").checked,base:Math.max(0,+$("image3dBase").value||0)*unitScale,relief:Math.max(.1,+$("image3dRelief").value||3)*unitScale,mode:$("image3dMode").value,shape:$("image3dShape").value,invert:$("image3dInvert").checked,contrast:+$("image3dContrast").value/100,smooth:+$("image3dSmooth").value,removeBg:$("image3dRemoveBg").checked,tolerance:+$("image3dTolerance").value/100,bg: bg.map(v=>v),baseType:$("image3dBaseType").value};
   const result=image3DGeometry(await getThree(),ctx.getImageData(0,0,c.width,c.height),width,height,settings);
   image3DDispose();
   const mods=await getThree(),T=mods.THREE,stage=$("image3dStage"),scene=new T.Scene();scene.background=new T.Color(0x111111);
