@@ -2,7 +2,7 @@
 (function(){
 "use strict";
 const $ = id => document.getElementById(id);
-const state = {files:[],selectedId:null,outputs:[],urls:new Map(),editor:null,editorItemId:null,model:null,convertId:null,libraryDB:null,libraryDBPromise:null,persistEnabled:false};
+const state = {files:[],selectedId:null,outputs:[],urls:new Map(),editor:null,editorItemId:null,model:null,convertId:null,libraryDB:null,libraryDBPromise:null,persistEnabled:false,aiPipe:null,aiLoading:null,aiBackend:""};
 const planCaps = {free:5,go:25,plus:25,pro:40,business:40,enterprise:40,edu:40};
 const codeExt = new Set(("txt md markdown json jsonc jsonl xml html htm css scss js mjs cjs ts tsx jsx vue svelte py pyw java c h cpp hpp cs go rs php rb swift kt kts dart lua r rmd jl scala clj ex exs hs erl sql graphql gql sh bash zsh fish bat cmd ps1 ps2 yaml yml toml ini cfg conf log tex rst srt vtt ics env gitignore dockerfile makefile").split(" "));
 const imageExt = new Set(("png jpg jpeg gif webp bmp avif svg tif tiff ico").split(" "));
@@ -61,7 +61,7 @@ async function restorePersistedLibrary(){
   });
   renderLibrary();updatePrepCount();updateConverter();
   if(!state.selectedId&&state.files.length)selectFile(state.files[0].id);
-  $("libraryStatus").textContent=restored?"Restored "+restored+" saved file"+(restored===1?"":"s"):"On-device library ready";
+  refreshStudioModels();refreshAISources();updateModelConvertNudge();$("libraryStatus").textContent=restored?"Restored "+restored+" saved file"+(restored===1?"":"s"):"On-device library ready";
  }catch(error){
   state.persistEnabled=false;$("persistLibrary").checked=false;
   localStorage.setItem("ufs-persist-library","false");
@@ -84,17 +84,139 @@ function typeLabel(item){const c=category(item);return ({image:"Image",media:isA
 function iconFor(item){return ({image:"▧",media:"♫",model:"◈",archive:"▣",document:"▤",code:"⌘",other:"◇"})[category(item)];}
 function itemById(id){return state.files.find(x=>x.id===id);}
 function currentItem(){return itemById(state.selectedId);}
-function addFiles(fileList){let added=0;Array.from(fileList||[]).forEach(file=>{const path=file.webkitRelativePath||file.name;const duplicate=state.files.some(x=>x.path===path&&x.blob.size===file.size&&x.file.lastModified===file.lastModified);if(duplicate)return;const item={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),file:file,blob:file,name:file.name,path:path,modified:false};state.files.push(item);added++;persistItem(item);});renderLibrary();updatePrepCount();updateConverter();if(!state.selectedId&&state.files.length)selectFile(state.files[0].id);if(added)toast(added+" file"+(added===1?"":"s")+" added to your library.");}
-function addBlob(name,blob,select){const f=new File([blob],name,{type:blob.type||"application/octet-stream",lastModified:Date.now()});const item={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),file:f,blob:blob,name:name,path:name,modified:false,generated:true};state.files.push(item);persistItem(item);renderLibrary();updatePrepCount();updateConverter();if(select!==false)selectFile(item.id);return item;}
+function addFiles(fileList){let added=0;Array.from(fileList||[]).forEach(file=>{const path=file.webkitRelativePath||file.name;const duplicate=state.files.some(x=>x.path===path&&x.blob.size===file.size&&x.file.lastModified===file.lastModified);if(duplicate)return;const item={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),file:file,blob:file,name:file.name,path:path,modified:false};state.files.push(item);added++;persistItem(item);});renderLibrary();updatePrepCount();updateConverter();refreshStudioModels();refreshAISources();updateModelConvertNudge();if(!state.selectedId&&state.files.length)selectFile(state.files[0].id);if(added)toast(added+" file"+(added===1?"":"s")+" added to your library.");}
+function addBlob(name,blob,select){const f=new File([blob],name,{type:blob.type||"application/octet-stream",lastModified:Date.now()});const item={id:(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random()),file:f,blob:blob,name:name,path:name,modified:false,generated:true};state.files.push(item);persistItem(item);renderLibrary();updatePrepCount();updateConverter();refreshStudioModels();refreshAISources();updateModelConvertNudge();if(select!==false)selectFile(item.id);return item;}
 function downloadBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name||"download";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);}
 function downloadItem(item){if(item)downloadBlob(item.blob,item.name);}
-function removeItem(id){const item=itemById(id);if(!item)return;if(state.persistEnabled){openLibraryDB().then(db=>new Promise(resolve=>{const tx=db.transaction("files","readwrite");tx.objectStore("files").delete(id);tx.oncomplete=resolve;tx.onerror=resolve;})).catch(()=>{$("libraryStatus").textContent="On-device save unavailable";});}invalidateUrl(item);state.files=state.files.filter(x=>x.id!==id);if(state.selectedId===id){state.selectedId=null;disposeEditor();disposeModel();$("viewer").innerHTML="";$("viewer").classList.add("hidden");$("emptyWorkspace").classList.remove("hidden");$("activeName").textContent="Choose a file";$("activeMeta").textContent="Your preview and editing tools will appear here.";$("downloadCurrent").disabled=true;$("removeCurrent").disabled=true;}renderLibrary();updatePrepCount();updateConverter();if(!state.selectedId&&state.files.length)selectFile(state.files[0].id);}
-function clearLibrary(){if($("confirmClear").checked&&!confirm("Remove every file from the current library? Your original files on disk will not be deleted."))return;clearPersistedLibrary();state.urls.forEach(u=>URL.revokeObjectURL(u));state.urls.clear();state.files=[];state.selectedId=null;disposeEditor();disposeModel();$("viewer").innerHTML="";$("viewer").classList.add("hidden");$("emptyWorkspace").classList.remove("hidden");$("activeName").textContent="Choose a file";$("activeMeta").textContent="Your preview and editing tools will appear here.";$("downloadCurrent").disabled=true;$("removeCurrent").disabled=true;renderLibrary();updatePrepCount();updateConverter();}
+function removeItem(id){const item=itemById(id);if(!item)return;if(state.persistEnabled){openLibraryDB().then(db=>new Promise(resolve=>{const tx=db.transaction("files","readwrite");tx.objectStore("files").delete(id);tx.oncomplete=resolve;tx.onerror=resolve;})).catch(()=>{$("libraryStatus").textContent="On-device save unavailable";});}invalidateUrl(item);state.files=state.files.filter(x=>x.id!==id);if(state.selectedId===id){state.selectedId=null;disposeEditor();disposeModel();$("viewer").innerHTML="";$("viewer").classList.add("hidden");$("emptyWorkspace").classList.remove("hidden");$("activeName").textContent="Choose a file";$("activeMeta").textContent="Your preview and editing tools will appear here.";$("downloadCurrent").disabled=true;$("removeCurrent").disabled=true;}renderLibrary();updatePrepCount();updateConverter();refreshStudioModels();refreshAISources();updateModelConvertNudge();if(!state.selectedId&&state.files.length)selectFile(state.files[0].id);}
+function clearLibrary(){if($("confirmClear").checked&&!confirm("Remove every file from the current library? Your original files on disk will not be deleted."))return;clearPersistedLibrary();state.urls.forEach(u=>URL.revokeObjectURL(u));state.urls.clear();state.files=[];state.selectedId=null;disposeEditor();disposeModel();$("viewer").innerHTML="";$("viewer").classList.add("hidden");$("emptyWorkspace").classList.remove("hidden");$("activeName").textContent="Choose a file";$("activeMeta").textContent="Your preview and editing tools will appear here.";$("downloadCurrent").disabled=true;$("removeCurrent").disabled=true;renderLibrary();updatePrepCount();updateConverter();refreshStudioModels();refreshAISources();updateModelConvertNudge();}
 function renderLibrary(){const list=$("fileList"),q=$("searchFiles").value.trim().toLowerCase(),filter=$("typeFilter").value;list.innerHTML="";const files=state.files.filter(item=>{const c=category(item),ok=filter==="all"||filter===c||(filter==="document"&&c==="document")||(filter==="code"&&c==="code")||(filter==="media"&&c==="media");return ok&&(item.name.toLowerCase().includes(q)||item.path.toLowerCase().includes(q));});const sort=$("sortFiles")?.value||"name";files.sort((a,b)=>sort==="newest"?b.file.lastModified-a.file.lastModified:sort==="largest"?b.blob.size-a.blob.size:sort==="type"?category(a).localeCompare(category(b))||a.name.localeCompare(b.name):a.name.localeCompare(b.name));$("fileCount").textContent=String(state.files.length);$("libraryStatus").textContent=state.files.length?state.files.length+" local file"+(state.files.length===1?"":"s"):"Ready for files";
 if(!files.length){const empty=document.createElement("div");empty.className="library-empty";empty.innerHTML=state.files.length?'<span>⌕</span><strong>No matching files</strong><small>Try another search or filter.</small>':'<span>▤</span><strong>Your library is empty</strong><small>Add files to start exploring.</small>';list.appendChild(empty);return;}
 files.forEach(item=>{const row=document.createElement("button");row.type="button";row.className="file-row"+(item.id===state.selectedId?" selected":"");row.innerHTML='<span class="file-row-icon">'+iconFor(item)+'</span><span class="file-row-main"><span class="file-row-name">'+escapeHtml(item.name)+(item.modified?' •':'')+'</span><span class="file-row-meta">'+escapeHtml(sizeText(item.blob.size))+' · '+escapeHtml(typeLabel(item))+'</span></span><span class="file-row-ext">'+escapeHtml(ext(item.name)||"file")+'</span>';row.title=item.path;row.onclick=()=>selectFile(item.id);list.appendChild(row);});
 }
-function showView(name){disposeEditor();renderLibrary();document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.view===name));document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));if(name==="convert"){updateConverter();refreshImage3DSource();}if(name==="chatgpt")updatePrepCount();}
+
+function refreshStudioModels(){
+ const select=$("studioModelSource");if(!select)return;
+ const keep=select.value;select.innerHTML='<option value="">Choose a 3D model from your library</option>';
+ state.files.filter(x=>category(x)==="model").forEach(item=>{const o=document.createElement("option");o.value=item.id;o.textContent=item.name+" · "+sizeText(item.blob.size);select.appendChild(o);});
+ if(itemById(keep)&&category(itemById(keep))==="model")select.value=keep;
+ $("studioOpenModel").disabled=!select.value;
+}
+function updateModelConvertNudge(){
+ const hint=$("modelConvertHint"),button=$("modelConvertJump");if(!hint||!button)return;
+ const models=state.files.filter(x=>category(x)==="model");
+ hint.textContent=models.length?models.length+" 3D model"+(models.length===1?"":"s")+" in your library. Choose one here to preselect it in the converter above.":"Add an STL, OBJ, GLB, glTF, PLY or supported 3MF file to enable model conversion.";
+ button.disabled=!models.length;
+}
+function jumpTo3DConversion(){
+ const models=state.files.filter(x=>category(x)==="model");
+ if(!models.length){$("modelConvertHint").textContent="Add a supported 3D model to your library first.";return;}
+ const selected=currentItem();
+ const item=selected&&category(selected)==="model"?selected:models[0];
+ $("convertSource").value=item.id;state.convertId=item.id;updateConverter();
+ $("converterCard").scrollIntoView({behavior:document.body.classList.contains("reduce-motion")?"auto":"smooth",block:"center"});
+ $("convertSource").focus();
+}
+const AI_MODEL_ID="onnx-community/SmolLM2-360M-Instruct-ONNX";
+const AI_RUNTIME_URL="https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
+function aiReadable(item){const e=ext(item.name);return category(item)==="code"||e==="csv"||e==="tsv";}
+function refreshAISources(){
+ const select=$("aiSource");if(!select)return;
+ const keep=select.value;select.innerHTML='<option value="">Choose a text or data file</option>';
+ state.files.filter(aiReadable).forEach(item=>{const o=document.createElement("option");o.value=item.id;o.textContent=item.name+" · "+sizeText(item.blob.size);select.appendChild(o);});
+ if(itemById(keep)&&aiReadable(itemById(keep)))select.value=keep;
+ updateAIControls();
+}
+function updateAIControls(){
+ const loaded=!!state.aiPipe;
+ if($("aiLoadModel")){$("aiLoadModel").disabled=loaded||!!state.aiLoading;$("aiLoadModel").textContent=loaded?"AI model ready":state.aiLoading?"Loading model…":"Download & enable AI";}
+ if($("aiUnloadModel"))$("aiUnloadModel").disabled=!loaded;
+ if($("aiRun"))$("aiRun").disabled=!loaded||!$("aiSource").value;
+ if($("aiBackend"))$("aiBackend").textContent=loaded?"Running locally · "+state.aiBackend:"Not loaded";
+}
+function updateAIProgress(info){
+ const status=$("aiModelStatus"),bar=$("aiProgress");if(!status)return;
+ if(info&&typeof info==="object"){
+  if(typeof info.progress==="number"&&bar)bar.value=Math.max(0,Math.min(100,info.progress));
+  const file=info.file?String(info.file).split("/").pop():"";
+  if(info.status==="progress")status.textContent="Downloading model files… "+Math.round(info.progress||0)+"%"+(file?" · "+file:"");
+  else if(info.status==="initiate")status.textContent="Preparing "+(file||"model file")+"…";
+  else if(info.status==="done")status.textContent="Downloaded "+(file||"model file")+".";
+  else if(info.status)status.textContent="AI setup: "+info.status+(file?" · "+file:"");
+ }
+}
+async function loadLocalAI(){
+ if(state.aiPipe)return state.aiPipe;
+ if(state.aiLoading)return state.aiLoading;
+ $("aiLoadModel").disabled=true;$("aiProgress").value=0;
+ $("aiModelStatus").textContent="Loading the browser AI runtime…";
+ state.aiLoading=(async()=>{
+  const lib=await import(AI_RUNTIME_URL),pipeline=lib.pipeline,env=lib.env;
+  env.useBrowserCache=true;
+  let useGPU=false;
+  if(navigator.gpu){try{const adapter=await navigator.gpu.requestAdapter();useGPU=!!adapter;}catch(e){useGPU=false;}}
+  const progress_callback=data=>updateAIProgress(data);
+  let pipe=null;
+  if(useGPU){
+   try{
+    $("aiModelStatus").textContent="WebGPU available. Downloading the GPU-optimized model…";
+    pipe=await pipeline("text-generation",AI_MODEL_ID,{dtype:"q4f16",device:"webgpu",progress_callback});
+    state.aiBackend="WebGPU";
+   }catch(gpuError){
+    $("aiModelStatus").textContent="GPU initialization was unavailable; switching to the compatibility CPU runtime…";
+    pipe=await pipeline("text-generation",AI_MODEL_ID,{dtype:"q4",progress_callback});
+    state.aiBackend="CPU / WASM";
+   }
+  }else{
+   $("aiModelStatus").textContent="Using the compatibility CPU runtime. Downloading model files…";
+   pipe=await pipeline("text-generation",AI_MODEL_ID,{dtype:"q4",progress_callback});
+   state.aiBackend="CPU / WASM";
+  }
+  state.aiPipe=pipe;$("aiProgress").value=100;
+  $("aiModelStatus").textContent="Ready. Prompts and selected text are processed in this browser.";
+  updateAIControls();return pipe;
+ })();
+ try{return await state.aiLoading;}
+ catch(error){$("aiModelStatus").textContent="AI setup failed: "+error.message;$("aiProgress").value=0;throw error;}
+ finally{state.aiLoading=null;updateAIControls();}
+}
+async function unloadLocalAI(){
+ if(!state.aiPipe)return;
+ try{await state.aiPipe.dispose();}catch(error){}
+ state.aiPipe=null;state.aiBackend="";
+ $("aiModelStatus").textContent="Model unloaded from memory. Downloaded files may remain in browser cache.";
+ $("aiProgress").value=0;updateAIControls();
+}
+async function runLocalAI(){
+ const item=itemById($("aiSource").value);if(!item||!state.aiPipe)return;
+ const button=$("aiRun");button.disabled=true;
+ $("aiResponse").textContent="Reading the selected file locally…";
+ try{
+  const raw=await item.blob.text(),limit=6500;
+  const excerpt=raw.length>limit?raw.slice(0,limit)+"\n\n[Input shortened to fit this lightweight model.]":raw;
+  const instruction=$("aiInstruction").value.trim()||"Summarize this file, explain its purpose, and list useful next steps.";
+  const prompt="<|im_start|>system\nYou are a concise productivity assistant inside a private file workspace. Be accurate, use only the supplied content, and say when information is missing.\n<|im_end|>\n<|im_start|>user\nTask: "+instruction+"\n\nFile name: "+item.name+"\n\nFile content:\n"+excerpt+"\n<|im_end|>\n<|im_start|>assistant\n";
+  $("aiResponse").textContent="Working locally…";
+  const result=await state.aiPipe(prompt,{max_new_tokens:180,do_sample:false});
+  let generated=result&&result[0]?result[0].generated_text:"";
+  if(Array.isArray(generated))generated=generated.map(part=>part.content||"").join("\n");
+  let answer=String(generated||"");
+  if(answer.startsWith(prompt))answer=answer.slice(prompt.length);
+  answer=answer.replace(/<\|im_end\|>[\s\S]*$/,"").trim();
+  $("aiResponse").textContent=answer||"The model returned an empty response. Try a shorter instruction or a smaller file.";
+ }catch(error){$("aiResponse").textContent="AI task failed: "+error.message;}
+ finally{updateAIControls();}
+}
+
+function showView(name){
+ disposeEditor();renderLibrary();
+ document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active",b.dataset.view===name));
+ document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));
+ if(name==="convert"){updateConverter();updateModelConvertNudge();}
+ if(name==="3dstudio"){refreshImage3DSource();refreshStudioModels();}
+ if(name==="ai"){refreshAISources();updateAIControls();}
+ if(name==="chatgpt")updatePrepCount();
+}
 function selectFile(id){const item=itemById(id);if(!item)return;disposeEditor();state.selectedId=id;renderLibrary();showView("workspace");renderViewer(item);updateConverter();}
 function disposeEditor(){if(state.editorItemId){const old=itemById(state.editorItemId),value=state.editor?state.editor.getValue():($("codeEditor")?$("codeEditor").value:null);if(old&&value!==null){old.blob=new Blob([value],{type:old.blob.type||"text/plain;charset=utf-8"});old.modified=true;old.file=new File([old.blob],old.name,{type:old.blob.type,lastModified:Date.now()});persistItem(old);}}if(state.editor){try{state.editor.toTextArea();}catch(e){}state.editor=null;}state.editorItemId=null;}
 function disposeModel(){if(state.model){try{if(state.model.resizeObserver)state.model.resizeObserver.disconnect();state.model.controls.dispose();state.model.renderer.dispose();if(state.model.renderer.domElement.parentNode)state.model.renderer.domElement.remove();}catch(e){}state.model=null;}}
@@ -299,7 +421,7 @@ async function downloadImage3D(){
 }
 function initImageTo3D(){
  if(!$("image3dPicker"))return;
- $("image3dPicker").addEventListener("change",e=>{if(e.target.files?.length){addFiles(e.target.files);showView("convert");refreshImage3DSource();const item=state.files.find(x=>x.file===e.target.files[0])||state.files[state.files.length-1];setImage3DItem(item);$("image3dSource").value=item.id;}e.target.value="";});
+ $("image3dPicker").addEventListener("change",e=>{if(e.target.files?.length){addFiles(e.target.files);showView("3dstudio");refreshImage3DSource();const item=state.files.find(x=>x.file===e.target.files[0])||state.files[state.files.length-1];setImage3DItem(item);$("image3dSource").value=item.id;}e.target.value="";});
  $("image3dSource").addEventListener("change",e=>setImage3DItem(itemById(e.target.value)));
  $("image3dMode").addEventListener("change",image3DControls);
  $("image3dGenerate").onclick=generateImage3D;$("image3dDownload").onclick=downloadImage3D;
@@ -321,7 +443,7 @@ function initFoldableLayout(){
  window.viewport?.addEventListener?.("segmentschange",update);
 }
 
-function initialize(){const image3dView=$("view-image3d"),convertView=$("view-convert");if(image3dView&&convertView){const workshop=document.createElement("div");workshop.className="image3d-convert-workshop";workshop.id="image3d-convert-workshop";Array.from(image3dView.children).forEach(node=>workshop.appendChild(node));const support=convertView.querySelector(".support-grid");convertView.insertBefore(workshop,support||null);image3dView.remove();}document.querySelectorAll(".nav-tab").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));$("filePicker").addEventListener("change",e=>{addFiles(e.target.files);e.target.value="";});$("folderPicker").addEventListener("change",e=>{addFiles(e.target.files);e.target.value="";});$("folderButton").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();$("folderPicker").click();});$("dropzone").addEventListener("dragover",e=>{e.preventDefault();$("dropzone").classList.add("over");});$("dropzone").addEventListener("dragleave",()=> $("dropzone").classList.remove("over"));$("dropzone").addEventListener("drop",e=>{e.preventDefault();$("dropzone").classList.remove("over");addFiles(e.dataTransfer.files);});$("searchFiles").addEventListener("input",renderLibrary);$("typeFilter").addEventListener("change",renderLibrary);$("downloadCurrent").onclick=()=>{const item=currentItem();if(item&&state.editorItemId===item.id)saveTextEditor(item);downloadItem(item);};$("clearLibrary").onclick=clearLibrary;$("removeCurrent").onclick=()=>{if(state.selectedId)removeItem(state.selectedId);};$("convertSource").addEventListener("change",()=>{state.convertId=$("convertSource").value;updateConverter();});$("convertTarget").addEventListener("change",updateConversionDescription);$("convertButton").onclick=convertSelected;$("runPrep").onclick=runPrep;$("chatgptPlan").addEventListener("change",()=>{updatePrepCount();renderPrepOutputs();});$("clearOutputs").onclick=()=>{state.outputs=[];renderPrepOutputs();};$("appearance").addEventListener("change",applyAppearance);$("themeButton").onclick=()=>{const light=!document.body.classList.contains("light");document.body.classList.toggle("light",light);$("appearance").value=light?"light":"dark";localStorage.setItem("ufs-theme",light?"light":"dark");};$("editorSize").addEventListener("change",()=>{localStorage.setItem("ufs-editor-size",$("editorSize").value);if(state.editor)state.editor.getWrapperElement().style.fontSize=$("editorSize").value+"px";});$("editorLineNumbers").addEventListener("change",()=>{localStorage.setItem("ufs-line-numbers",String($("editorLineNumbers").checked));if(state.editor)state.editor.setOption("lineNumbers",$("editorLineNumbers").checked);});$("editorWordWrap").addEventListener("change",()=>{localStorage.setItem("ufs-word-wrap",String($("editorWordWrap").checked));if(state.editor)state.editor.setOption("lineWrapping",$("editorWordWrap").checked);});$("sortFiles").addEventListener("change",()=>{localStorage.setItem("ufs-sort", $("sortFiles").value);renderLibrary();});$("defaultImageFormat").addEventListener("change",()=>{localStorage.setItem("ufs-image-format",$("defaultImageFormat").value);});$("reduceMotion").addEventListener("change",()=>{document.body.classList.toggle("reduce-motion",$("reduceMotion").checked);localStorage.setItem("ufs-reduce-motion",String($("reduceMotion").checked));});$("confirmClear").addEventListener("change",()=>localStorage.setItem("ufs-confirm",String($("confirmClear").checked)));const persistPref=localStorage.getItem("ufs-persist-library");$("persistLibrary").checked=persistPref==="true";state.persistEnabled=$("persistLibrary").checked;$("persistLibrary").addEventListener("change",async()=>{state.persistEnabled=$("persistLibrary").checked;localStorage.setItem("ufs-persist-library",String(state.persistEnabled));if(state.persistEnabled){$("libraryStatus").textContent="Saving library on this device…";for(const item of state.files)await persistItem(item);if(state.persistEnabled)$("libraryStatus").textContent="Saved on this device";}else{await clearPersistedLibrary();$("libraryStatus").textContent="Device library saving is off";}});document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="o"){e.preventDefault();$("filePicker").click();}});const saved=localStorage.getItem("ufs-theme");if(saved){$("appearance").value=saved;applyAppearance();}const sizePref=localStorage.getItem("ufs-editor-size");if(sizePref)$("editorSize").value=sizePref;const linePref=localStorage.getItem("ufs-line-numbers");if(linePref!==null)$("editorLineNumbers").checked=linePref==="true";const wrapPref=localStorage.getItem("ufs-word-wrap");if(wrapPref!==null)$("editorWordWrap").checked=wrapPref==="true";const sortPref=localStorage.getItem("ufs-sort");if(sortPref)$("sortFiles").value=sortPref;const imgPref=localStorage.getItem("ufs-image-format");if(imgPref)$("defaultImageFormat").value=imgPref;const motionPref=localStorage.getItem("ufs-reduce-motion");if(motionPref!==null){$("reduceMotion").checked=motionPref==="true";document.body.classList.toggle("reduce-motion",$("reduceMotion").checked);}const confirmPref=localStorage.getItem("ufs-confirm");if(confirmPref!==null)$("confirmClear").checked=confirmPref==="true";updatePrepCount();renderLibrary();updateConverter();initImageTo3D();initFoldableLayout();if(state.persistEnabled)restorePersistedLibrary();}
+function initialize(){document.querySelectorAll(".nav-tab").forEach(b=>b.addEventListener("click",()=>showView(b.dataset.view)));$("filePicker").addEventListener("change",e=>{addFiles(e.target.files);e.target.value="";});$("folderPicker").addEventListener("change",e=>{addFiles(e.target.files);e.target.value="";});$("folderButton").addEventListener("click",e=>{e.preventDefault();e.stopPropagation();$("folderPicker").click();});$("dropzone").addEventListener("dragover",e=>{e.preventDefault();$("dropzone").classList.add("over");});$("dropzone").addEventListener("dragleave",()=> $("dropzone").classList.remove("over"));$("dropzone").addEventListener("drop",e=>{e.preventDefault();$("dropzone").classList.remove("over");addFiles(e.dataTransfer.files);});$("searchFiles").addEventListener("input",renderLibrary);$("typeFilter").addEventListener("change",renderLibrary);$("downloadCurrent").onclick=()=>{const item=currentItem();if(item&&state.editorItemId===item.id)saveTextEditor(item);downloadItem(item);};$("clearLibrary").onclick=clearLibrary;$("removeCurrent").onclick=()=>{if(state.selectedId)removeItem(state.selectedId);};$("convertSource").addEventListener("change",()=>{state.convertId=$("convertSource").value;updateConverter();});$("convertTarget").addEventListener("change",updateConversionDescription);$("convertButton").onclick=convertSelected;$("modelConvertJump").onclick=jumpTo3DConversion;$("studioOpenModel").onclick=()=>{const item=itemById($("studioModelSource").value);if(item&&category(item)==="model")selectFile(item.id);};$("studioModelSource").addEventListener("change",()=>{$("studioOpenModel").disabled=!$("studioModelSource").value;});$("aiLoadModel").onclick=()=>loadLocalAI().catch(()=>{});$("aiUnloadModel").onclick=unloadLocalAI;$("aiSource").addEventListener("change",updateAIControls);$("aiRun").onclick=runLocalAI;$("runPrep").onclick=runPrep;$("chatgptPlan").addEventListener("change",()=>{updatePrepCount();renderPrepOutputs();});$("clearOutputs").onclick=()=>{state.outputs=[];renderPrepOutputs();};$("appearance").addEventListener("change",applyAppearance);$("themeButton").onclick=()=>{const light=!document.body.classList.contains("light");document.body.classList.toggle("light",light);$("appearance").value=light?"light":"dark";localStorage.setItem("ufs-theme",light?"light":"dark");};$("editorSize").addEventListener("change",()=>{localStorage.setItem("ufs-editor-size",$("editorSize").value);if(state.editor)state.editor.getWrapperElement().style.fontSize=$("editorSize").value+"px";});$("editorLineNumbers").addEventListener("change",()=>{localStorage.setItem("ufs-line-numbers",String($("editorLineNumbers").checked));if(state.editor)state.editor.setOption("lineNumbers",$("editorLineNumbers").checked);});$("editorWordWrap").addEventListener("change",()=>{localStorage.setItem("ufs-word-wrap",String($("editorWordWrap").checked));if(state.editor)state.editor.setOption("lineWrapping",$("editorWordWrap").checked);});$("sortFiles").addEventListener("change",()=>{localStorage.setItem("ufs-sort", $("sortFiles").value);renderLibrary();});$("defaultImageFormat").addEventListener("change",()=>{localStorage.setItem("ufs-image-format",$("defaultImageFormat").value);});$("reduceMotion").addEventListener("change",()=>{document.body.classList.toggle("reduce-motion",$("reduceMotion").checked);localStorage.setItem("ufs-reduce-motion",String($("reduceMotion").checked));});$("confirmClear").addEventListener("change",()=>localStorage.setItem("ufs-confirm",String($("confirmClear").checked)));const persistPref=localStorage.getItem("ufs-persist-library");$("persistLibrary").checked=persistPref==="true";state.persistEnabled=$("persistLibrary").checked;$("persistLibrary").addEventListener("change",async()=>{state.persistEnabled=$("persistLibrary").checked;localStorage.setItem("ufs-persist-library",String(state.persistEnabled));if(state.persistEnabled){$("libraryStatus").textContent="Saving library on this device…";for(const item of state.files)await persistItem(item);if(state.persistEnabled)$("libraryStatus").textContent="Saved on this device";}else{await clearPersistedLibrary();$("libraryStatus").textContent="Device library saving is off";}});document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==="o"){e.preventDefault();$("filePicker").click();}});const saved=localStorage.getItem("ufs-theme");if(saved){$("appearance").value=saved;applyAppearance();}const sizePref=localStorage.getItem("ufs-editor-size");if(sizePref)$("editorSize").value=sizePref;const linePref=localStorage.getItem("ufs-line-numbers");if(linePref!==null)$("editorLineNumbers").checked=linePref==="true";const wrapPref=localStorage.getItem("ufs-word-wrap");if(wrapPref!==null)$("editorWordWrap").checked=wrapPref==="true";const sortPref=localStorage.getItem("ufs-sort");if(sortPref)$("sortFiles").value=sortPref;const imgPref=localStorage.getItem("ufs-image-format");if(imgPref)$("defaultImageFormat").value=imgPref;const motionPref=localStorage.getItem("ufs-reduce-motion");if(motionPref!==null){$("reduceMotion").checked=motionPref==="true";document.body.classList.toggle("reduce-motion",$("reduceMotion").checked);}const confirmPref=localStorage.getItem("ufs-confirm");if(confirmPref!==null)$("confirmClear").checked=confirmPref==="true";updatePrepCount();renderLibrary();updateConverter();refreshStudioModels();refreshAISources();updateModelConvertNudge();initImageTo3D();initFoldableLayout();if(state.persistEnabled)restorePersistedLibrary();}
 function applyAppearance(){const v=$("appearance").value;document.body.classList.toggle("light",v==="light"||(v==="system"&&window.matchMedia("(prefers-color-scheme: light)").matches));localStorage.setItem("ufs-theme",v);}
 initialize();
 })();
