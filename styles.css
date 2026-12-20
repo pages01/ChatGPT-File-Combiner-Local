@@ -841,3 +841,8 @@ body{overscroll-behavior-y:contain}
  .ai-run-row .button{width:100%}
  .ai-response{max-height:360px}
 }
+
+.studio-model-viewer-mount{display:grid;gap:14px;margin:0 0 24px;min-width:0}
+.studio-model-viewer-mount:empty{display:none}
+.studio-model-viewer-mount .file-toolbar{margin-bottom:0}
+.studio-model-viewer-mount .viewer{min-width:0}
