@@ -10,11 +10,14 @@ A local-first browser workspace for viewing, editing, previewing, converting and
 - **Image studio:** preview images, adjust brightness, contrast and saturation, rotate and flip, then export an edited PNG, JPEG or WebP copy. Animated GIF editing is a still-frame workflow.
 - **Document and spreadsheet views:** browser PDF preview; DOCX text extraction; PPTX and ODT text extraction; RTF plain-text view; CSV, TSV, XLS, XLSX and ODS table previews.
 - **Audio and video:** native browser playback where the current browser supports the file's container and codec.
-- **3D model studio:** preview STL, OBJ, GLB, glTF and PLY files, plus 3MF where the optional loader is available. Apply uniform scale and axis rotations, then export a transformed STL, OBJ or GLB copy. This is a transform/export workflow, not a full parametric CAD or mesh-sculpting editor.
+- **3D model viewer:** preview STL, OBJ, GLB, glTF and PLY files, plus 3MF where the optional loader is available. Apply uniform scale and axis rotations, then export a transformed STL, OBJ or GLB copy. This is a transform/export workflow, not a full parametric CAD or mesh-sculpting editor.
+- **3D Studio:** a dedicated workspace for image-to-mesh creation (heightmap reliefs, extruded artwork and lithophanes) plus a direct way to open library models in the 3D viewer. It is separate from the general-purpose Convert workspace.
 - **Archive inspector:** inspect ZIP and EPUB package contents and extract individual entries as new library files.
 - **Unknown formats:** show name, extension, MIME type, size and a hexadecimal/ASCII view of the first 4 KB. Unknown files remain downloadable.
 
 ## Conversion routes
+
+The Convert workspace supports 3D model file conversion as well as ordinary document and media conversions. Select a 3D source file in the main converter, or use its dedicated 3D model shortcut to preselect a model. The 3D Studio is for building image-derived meshes and opening models for interactive viewing/transforms; it does not replace the format converter.
 
 The converter only enables routes implemented by the app:
 
@@ -34,6 +37,12 @@ Conversions create new files in the library and leave the source file unchanged.
 
 The Settings panel includes **Remember library on this device**. It is off by default. When enabled, file copies and generated outputs are stored in the browser's IndexedDB database and restored on the next visit to the same browser profile. Turning the setting off clears the saved copies; clearing the library also clears the persisted library. Browser storage quotas and private-browsing restrictions can prevent saving, so keep independent backups of important files.
 
+## Optional on-device AI assistant
+
+The **AI Assist** workspace can optionally download `onnx-community/SmolLM2-360M-Instruct-ONNX` through Transformers.js. The app attempts WebGPU with a Q4F16 model (about 272 MB) when supported and falls back to a Q4 CPU/WASM model (about 388 MB). The download only begins when the user chooses **Download & enable AI**. Model weights are cached by the browser where supported. A user can unload the model from memory; this does not delete the browser cache.
+
+The assistant can summarize, explain or extract next steps from supported text, code, CSV and TSV files. It limits the text sent to the model to 6,500 characters per request. Model inference runs in the browser and file content is not sent to an AI server. The model/runtime must be downloaded from their public hosting services; after that, cached model files can be reused. This compact model is less capable than larger desktop models and its answers should be checked against the source.
+
 ## ChatGPT preparation
 
 - Combines selected images into labeled contact sheets with configurable layout, tile size, output format and size ceiling.
@@ -45,7 +54,7 @@ The Settings panel includes **Remember library on this device**. It is off by de
 
 ## Privacy and dependencies
 
-File processing runs in the browser. The app does not upload selected file contents to a project backend. Some optional components (CodeMirror, Mammoth, SheetJS, PDF.js, JSZip, Three.js and jsPDF) are downloaded from public CDNs when the relevant tool is opened. Those library requests go to their respective CDNs; selected file contents are processed locally.
+File processing runs in the browser. The app does not upload selected file contents to a project backend. Some optional components (CodeMirror, Mammoth, SheetJS, PDF.js, JSZip, Three.js, jsPDF and Transformers.js) are downloaded from public CDNs when the relevant tool is opened. The optional AI model weights are downloaded from Hugging Face only after the user explicitly starts the model download. Those library requests go to their respective CDNs; selected file contents are processed locally.
 
 For maximum privacy, use a trusted network, review optional third-party library sources, and avoid opening untrusted HTML in a browser outside the sandboxed preview.
 
