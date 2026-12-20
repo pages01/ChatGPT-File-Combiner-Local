@@ -10,7 +10,7 @@ A local-first browser workspace for viewing, editing, previewing, converting and
 - **Image studio:** preview images, adjust brightness, contrast and saturation, rotate and flip, then export an edited PNG, JPEG or WebP copy. Animated GIF editing is a still-frame workflow.
 - **Document and spreadsheet views:** browser PDF preview; DOCX text extraction; PPTX and ODT text extraction; RTF plain-text view; CSV, TSV, XLS, XLSX and ODS table previews.
 - **Audio and video:** native browser playback where the current browser supports the file's container and codec.
-- **3D model viewer:** preview STL, OBJ, GLB, glTF and PLY files, plus 3MF where the optional loader is available. Apply uniform scale and axis rotations, then export a transformed STL, OBJ or GLB copy. This is a transform/export workflow, not a full parametric CAD or mesh-sculpting editor.
+- **3D model formats:** STL, OBJ, GLB, glTF and PLY files are recognized in the library, with 3MF support when its optional loader is available. Open these in the dedicated 3D Studio for inspection, scaling, rotation and transformed exports. This is not a full parametric CAD or mesh-sculpting editor.
 - **3D Studio:** a dedicated workspace for image-to-mesh creation (heightmap reliefs, extruded artwork and lithophanes) plus a direct way to open library models in the 3D viewer. It is separate from the general-purpose Convert workspace.
 - **Archive inspector:** inspect ZIP and EPUB package contents and extract individual entries as new library files.
 - **Unknown formats:** show name, extension, MIME type, size and a hexadecimal/ASCII view of the first 4 KB. Unknown files remain downloadable.
