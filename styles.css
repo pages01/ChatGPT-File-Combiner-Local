@@ -647,3 +647,80 @@ button:disabled{filter:saturate(.55)}
   .empty-workspace{min-height:330px!important}
   .capability-row{justify-content:center}
 }
+
+/* Neutral monochrome palette: remove the previous blue accent system. */
+:root{--accent:#e7e7e7;--blue:#d8d8d8;--mint:#c8d2cc;--line:rgba(255,255,255,.11)}
+body{background:radial-gradient(900px 520px at 50% -24%,rgba(255,255,255,.055),transparent 68%),#050505}
+a{color:#e1e1e1}
+.eyebrow,.overline,.conversion-side label,.select-field>span,.field-label{color:#bdbdbd}
+.intro h1 span{background:linear-gradient(100deg,#f2f2f2,#858585);-webkit-background-clip:text;background-clip:text}
+.brand-icon{background:linear-gradient(145deg,#f4f4f4,#a7a7a7 55%,#6d6d6d);box-shadow:inset 0 1px 1px #fff,0 7px 24px rgba(255,255,255,.09)}
+.brand-icon span{color:#343434}
+.nav-tab span,.drop-symbol,.empty-file,.support-icon,.file-kind-icon{color:#dedede}
+.nav-tab.active{border-color:rgba(255,255,255,.16);background:linear-gradient(145deg,rgba(255,255,255,.15),rgba(255,255,255,.045));color:#fff}
+.nav-tab.active span{color:#fff}
+.button.primary{border-color:#f1f1f1;background:linear-gradient(145deg,#f5f5f5,#c9c9c9);color:#101010;box-shadow:inset 0 1px 0 #fff,0 8px 26px rgba(255,255,255,.09)}
+.button.primary:hover:not(:disabled){background:linear-gradient(145deg,#fff,#dedede);box-shadow:inset 0 1px 0 #fff,0 10px 32px rgba(255,255,255,.13)}
+.count-pill,.drop-symbol,.flow-arrow,.prep-mark,.file-row-icon{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.13);color:#ededed}
+.dropzone{border-color:rgba(255,255,255,.22);background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.012))}
+.dropzone:hover,.dropzone.over{border-color:rgba(255,255,255,.55);background:rgba(255,255,255,.055)}
+.file-row.selected{border-color:rgba(255,255,255,.23);background:linear-gradient(105deg,rgba(255,255,255,.11),rgba(255,255,255,.025));box-shadow:inset 2px 0 0 rgba(255,255,255,.8)}
+.searchbox:focus-within{border-color:rgba(255,255,255,.35);box-shadow:0 0 0 3px rgba(255,255,255,.045)}
+.range-control input,.setting-row input[type=checkbox],input[type=range]{accent-color:#d4d4d4}
+.progress-track i{background:linear-gradient(90deg,#aaa,#eee)}
+.privacy-large,.status-dot{color:#c6d2ca}
+.image3d-layout{display:grid;grid-template-columns:minmax(270px,350px) minmax(0,1fr);gap:14px;align-items:start}
+.image3d-controls,.image3d-preview{border:1px solid rgba(255,255,255,.09);border-radius:17px;background:linear-gradient(145deg,rgba(255,255,255,.05),rgba(255,255,255,.012)),rgba(10,10,10,.65);padding:16px;min-width:0}
+.image3d-upload{display:grid;gap:10px;padding-bottom:15px;border-bottom:1px solid rgba(255,255,255,.08)}
+.image3d-upload input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.image3d-upload select,.image3d-section select,.image3d-grid input,.image3d-controls input[type=color]{width:100%;min-height:39px;background:#101010;color:#eee;border:1px solid rgba(255,255,255,.12);border-radius:9px;padding:8px 10px;font:inherit}
+.image3d-upload small,.image3d-section small{font-size:10px;color:#969696}
+.image3d-section{display:grid;gap:7px;padding:14px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.field-label{display:grid;gap:7px;color:#aaa;font-size:9px;font-weight:700;letter-spacing:.12em}
+.image3d-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:13px 0}
+.image3d-grid input{font-size:13px}
+.image3d-check{display:flex;align-items:center;gap:9px;padding:9px 0;color:#ccc;font-size:11px}
+.image3d-check input{accent-color:#ddd;width:16px;height:16px}
+.image3d-controls input[type=range]{width:100%;accent-color:#ddd}
+.image3d-generate,.image3d-controls>#image3dDownload{width:100%;margin-top:10px}
+.image3d-preview{position:sticky;top:86px}
+.image3d-preview-head,.image3d-preview-foot{display:flex;justify-content:space-between;gap:10px;color:#999;font-size:10px}
+.image3d-preview-head strong{color:#eee;letter-spacing:.12em}
+.image3d-stage{height:clamp(340px,55vw,680px);margin:12px 0;border:1px solid rgba(255,255,255,.07);border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#252525,#090909 70%)}
+.image3d-stage canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.image3d-placeholder{height:100%;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:13px;color:#d5d5d5;font-size:52px}
+.image3d-placeholder span{font-size:12px;color:#888}
+.image3d-preview-foot{justify-content:center}
+.image3d-controls output{float:right;color:#eee;font-variant-numeric:tabular-nums}
+#image3dStatus{min-height:34px;color:#aaa}
+@media(max-width:850px){.image3d-layout{grid-template-columns:1fr}.image3d-preview{position:static;grid-row:1}.image3d-stage{height:430px}}
+/* iPhone Duo / foldable-aware layout. Safari 27.1 exposes these behind flags. */
+@media (horizontal-viewport-segments:2){
+ .app-shell{display:grid;grid-template-columns:env(viewport-segment-width 0 0) env(viewport-segment-width 1 0);gap:0;width:100%;margin:0}
+ .sidebar{grid-column:1;min-width:0;min-height:100%;border-radius:0}
+ .main-area{grid-column:2;min-width:0;border-radius:0}
+ .intro{width:calc(100% - 32px);max-width:100%}
+ .topbar{padding-left:16px;padding-right:16px}
+ .workspace-nav{position:relative;top:auto;overflow-x:auto;flex-wrap:nowrap}
+ .nav-tab{flex:0 0 auto}
+ .image3d-layout{grid-template-columns:minmax(220px,32%) minmax(0,1fr)}
+ .image3d-preview{position:static}
+}
+@media (vertical-viewport-segments:2){
+ body{min-height:100vh}
+ .app-shell{display:flex;flex-direction:column;width:100%;gap:0;margin:0}
+ .sidebar{min-height:0;border-radius:0}
+ .main-area{min-width:0;border-radius:0}
+ .workspace-nav{position:relative;top:auto}
+ .image3d-layout{grid-template-columns:1fr}
+ .image3d-preview{position:static}
+ .image3d-stage{height:env(viewport-segment-height 0 1,55vh)}
+}
+@media (device-posture:folded){
+ .topbar{position:relative}
+ .workspace-nav{position:relative;top:auto}
+}
+@media(max-width:760px){
+ .image3d-controls,.image3d-preview{padding:12px}
+ .image3d-stage{height:350px}
+}
