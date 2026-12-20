@@ -119,7 +119,7 @@ function jumpTo3DConversion(){
 }
 const AI_MODEL_ID="onnx-community/SmolLM2-360M-Instruct-ONNX";
 const AI_RUNTIME_URL="https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
-function aiReadable(item){const e=ext(item.name);return category(item)==="code"||e==="csv"||e==="tsv";}
+function aiReadable(item){const e=ext(item.name);return category(item)==="code"||["csv","tsv","pdf","docx","xls","xlsx","ods"].includes(e);}
 function refreshAISources(){
  const select=$("aiSource");if(!select)return;
  const keep=select.value;select.innerHTML='<option value="">Choose a text or data file</option>';
@@ -127,6 +127,32 @@ function refreshAISources(){
  if(itemById(keep)&&aiReadable(itemById(keep)))select.value=keep;
  updateAIControls();
 }
+
+async function readAIFile(item){
+ const e=ext(item.name);
+ if(e==="pdf"){
+  const pdfjs=await loadPdfJs(),doc=await pdfjs.getDocument({data:await item.blob.arrayBuffer()}).promise;
+  const pages=Math.min(doc.numPages,8);let text="";
+  for(let n=1;n<=pages;n++){const page=await doc.getPage(n),content=await page.getTextContent();text+="\\n\\n[Page "+n+"]\\n"+content.items.map(x=>x.str).join(" ");}
+  if(doc.numPages>pages)text+="\\n\\n["+ (doc.numPages-pages)+" additional pages not included.]";
+  return text;
+ }
+ if(e==="docx"){
+  await loadScript("https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js");
+  const result=await window.mammoth.extractRawText({arrayBuffer:await item.blob.arrayBuffer()});
+  return result.value;
+ }
+ if(["xls","xlsx","ods"].includes(e)){
+  await loadScript("https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js");
+  const workbook=window.XLSX.read(await item.blob.arrayBuffer(),{type:"array"});
+  return workbook.SheetNames.slice(0,3).map(name=>{
+   const rows=window.XLSX.utils.sheet_to_json(workbook.Sheets[name],{header:1,defval:"",blankrows:false}).slice(0,80);
+   return "[Sheet: "+name+"]\\n"+rows.map(row=>row.join(" | ")).join("\\n");
+  }).join("\\n\\n");
+ }
+ return await item.blob.text();
+}
+
 function updateAIControls(){
  const loaded=!!state.aiPipe;
  if($("aiLoadModel")){$("aiLoadModel").disabled=loaded||!!state.aiLoading;$("aiLoadModel").textContent=loaded?"AI model ready":state.aiLoading?"Loading model…":"Download & enable AI";}
@@ -192,7 +218,7 @@ async function runLocalAI(){
  const button=$("aiRun");button.disabled=true;
  $("aiResponse").textContent="Reading the selected file locally…";
  try{
-  const raw=await item.blob.text(),limit=6500;
+  const raw=await readAIFile(item),limit=6500;
   const excerpt=raw.length>limit?raw.slice(0,limit)+"\n\n[Input shortened to fit this lightweight model.]":raw;
   const instruction=$("aiInstruction").value.trim()||"Summarize this file, explain its purpose, and list useful next steps.";
   const prompt="<|im_start|>system\nYou are a concise productivity assistant inside a private file workspace. Be accurate, use only the supplied content, and say when information is missing.\n<|im_end|>\n<|im_start|>user\nTask: "+instruction+"\n\nFile name: "+item.name+"\n\nFile content:\n"+excerpt+"\n<|im_end|>\n<|im_start|>assistant\n";
