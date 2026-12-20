@@ -724,3 +724,12 @@ a{color:#e1e1e1}
  .image3d-controls,.image3d-preview{padding:12px}
  .image3d-stage{height:350px}
 }
+
+/* Final neutralization of legacy blue-tinted components. */
+.privacy-pill,.icon-button,.mini-button,.file-kind-icon,.empty-file,.drop-symbol,.prep-mark,.flow-arrow,.file-row-icon,.support-icon,.empty-spark,.image-stage,.model-stage,.hex-view,.editor-head,.toggle-ui,.file-row-ext,.feature-tag,.capability-row span,.output-item,.compatibility-note{
+ color:#dedede;
+}
+.image-stage,.model-stage{background:radial-gradient(ellipse at 50% 42%,rgba(255,255,255,.075),transparent 60%),#090909}
+.file-kind-icon,.empty-file,.drop-symbol,.prep-mark,.flow-arrow,.file-row-icon{background:linear-gradient(145deg,rgba(255,255,255,.13),rgba(255,255,255,.035));border-color:rgba(255,255,255,.13)}
+.file-row-ext,.feature-tag,.capability-row span{background:rgba(255,255,255,.035);border-color:rgba(255,255,255,.1)}
+.image3d-controls input[type=color]{height:38px;padding:4px}
