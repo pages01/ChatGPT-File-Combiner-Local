@@ -20,13 +20,13 @@ The converter only enables routes implemented by the app:
 
 | Source | Available outputs |
 |---|---|
-| Browser-decodable images | PNG, JPEG, WebP, PDF |
+| Browser-decodable raster images and SVG | PNG, JPEG, WebP, PDF, STL, OBJ, GLB |
 | Text and code | TXT, HTML, PDF; JSON input can be formatted as JSON |
 | CSV / TSV | JSON, XLSX, HTML, TXT |
 | XLS / XLSX / ODS | CSV, JSON, HTML, XLSX (where different from source) |
 | PDF | Extracted TXT or a PNG of page 1 |
 | DOCX | Extracted TXT or HTML |
-| STL / OBJ / GLB / glTF / PLY / supported 3MF | STL, OBJ, GLB (where different from source) |
+| STL / OBJ / GLB / glTF / PLY / supported 3MF | STL, OBJ, GLB, PLY (where different from source) |
 
 Conversions create new files in the library and leave the source file unchanged. Browser codec and decoder support affects which image/media files can be opened. Some glTF files rely on external texture or buffer files; GLB is generally the most portable single-file model format.
 
