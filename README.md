@@ -1,36 +1,62 @@
-# File Atelier — ChatGPT File Prep
+# Ultimate File Suite
 
-A premium, browser-based file preparation tool. Processing happens locally in your browser; files are not uploaded to a server.
+A local-first browser workspace for viewing, editing, previewing, converting and preparing files for ChatGPT. The product is a static web app: open `index.html` in a modern browser or deploy the repository with GitHub Pages.
 
-## Smart preparation
+## Main workspace
 
-- **Images:** combines all selected images into as few clearly labeled contact sheets as possible. Each image keeps its aspect ratio, has a visible gap and filename, and sheets are automatically split when needed to stay below the configured size (19 MB by default).
-- **Text and code:** combines recognized text/code files into one organized TXT file with clear source labels and paths.
-- **Spreadsheets and documents:** CSV/TSV, PDF, DOCX, XLSX, PPTX and other supported document formats stay in their original formats because ChatGPT can already read them natively. They are not needlessly wrapped in ZIP files or converted into lossy formats.
-- **Video:** the original video is kept intact, with optional storyboard sheets made from representative frames. This is a visual preview, not a video transcode.
-- **Audio:** the original audio file is kept intact. Audio upload/transcription availability depends on the ChatGPT plan and selected model.
-- **Other formats:** kept as original files rather than put in ZIP archives.
+- **File library:** add individual files or entire folders, search by name, filter by category, inspect file metadata and remove files from the current session.
+- **Code and text editor:** edit common source, markup, configuration, data and text formats. CodeMirror is loaded on demand for syntax-aware editing; a native text editor is used if it cannot load. Save changes in the workspace and download the edited copy.
+- **Code preview:** HTML and SVG source can be previewed in a sandboxed frame. Other source types can be inspected in the editor.
+- **Image studio:** preview images, adjust brightness, contrast and saturation, rotate and flip, then export an edited PNG, JPEG or WebP copy. Animated GIF editing is a still-frame workflow.
+- **Document and spreadsheet views:** browser PDF preview; DOCX text extraction; PPTX and ODT text extraction; RTF plain-text view; CSV, TSV, XLS, XLSX and ODS table previews.
+- **Audio and video:** native browser playback where the current browser supports the file's container and codec.
+- **3D model studio:** preview STL, OBJ, GLB, glTF and PLY files, plus 3MF where the optional loader is available. Apply uniform scale and axis rotations, then export a transformed STL, OBJ or GLB copy. This is a transform/export workflow, not a full parametric CAD or mesh-sculpting editor.
+- **Archive inspector:** inspect ZIP and EPUB package contents and extract individual entries as new library files.
+- **Unknown formats:** show name, extension, MIME type, size and a hexadecimal/ASCII view of the first 4 KB. Unknown files remain downloadable.
 
-## Important limitations
+## Conversion routes
 
-There is no universal published ChatGPT maximum FPS or resolution for video uploads, and the allowed video containers/codecs can vary by client and account. File Atelier therefore does not guess a maximum or lower a video's quality. It preserves the source video and creates optional frame previews. If a future conversion is needed, it should use a verified target format and preserve the audio track.
+The converter only enables routes implemented by the app:
 
-Not every format can be combined into one file without changing its meaning. Native documents and media remain separate when that's the most reliable way for ChatGPT to read them. ZIP creation is not part of Smart mode.
+| Source | Available outputs |
+|---|---|
+| Browser-decodable images | PNG, JPEG, WebP, PDF |
+| Text and code | TXT, HTML, PDF; JSON input can be formatted as JSON |
+| CSV / TSV | JSON, XLSX, HTML, TXT |
+| XLS / XLSX / ODS | CSV, JSON, HTML, XLSX (where different from source) |
+| PDF | Extracted TXT or a PNG of page 1 |
+| DOCX | Extracted TXT or HTML |
+| STL / OBJ / GLB / glTF / PLY / supported 3MF | STL, OBJ, GLB (where different from source) |
 
-## Advanced settings
+Conversions create new files in the library and leave the source file unchanged. Browser codec and decoder support affects which image/media files can be opened. Some glTF files rely on external texture or buffer files; GLB is generally the most portable single-file model format.
 
-Adjust image sheet size, layout, image quality, spacing, background, combined text size and video storyboard frame count/size. Defaults are chosen to favor legibility and high quality.
+## ChatGPT preparation
 
-## Run it
+- Combines selected images into labeled contact sheets with configurable layout, tile size, output format and size ceiling.
+- Combines readable text and code into organized TXT bundles.
+- Keeps other files in their original formats.
+- Video frame storyboards are optional and off by default.
+- Output groups can be reorganized using the selected plan's suggested batch size. This is a convenience setting, not a live check of ChatGPT account limits or an account connection.
+- ZIP creation is not part of the default preparation workflow.
 
-Open `index.html` in a modern browser, or visit the GitHub Pages URL after Pages has been enabled:
+## Privacy and dependencies
 
-https://pages01.github.io/ChatGPT-File-Combiner-Local/
+File processing runs in the browser. The app does not upload selected file contents to a project backend. Some optional components (CodeMirror, Mammoth, SheetJS, PDF.js, JSZip, Three.js and jsPDF) are downloaded from public CDNs when the relevant tool is opened. Those library requests go to their respective CDNs; selected file contents are processed locally.
 
-## Enable GitHub Pages
+For maximum privacy, use a trusted network, review optional third-party library sources, and avoid opening untrusted HTML in a browser outside the sandboxed preview.
 
-In the repository, open **Settings → Pages**. Under **Build and deployment**, choose **Deploy from a branch**, select **main** and **/(root)**, then save.
+## Important format limitations
 
-## ChatGPT limits
+There is no universal lossless converter that can turn every file format into every other format. File types can contain different structures, codecs, formulas, metadata, embedded assets or proprietary features. Ultimate File Suite therefore offers only conversion routes with a defined implementation and identifies unsupported formats instead of pretending conversion succeeded.
 
-Current documented limits include 20 MB per image, 512 MB per document, 2 million tokens for text/document files, and approximately 50 MB for spreadsheets/CSVs. Audio/video access and limits vary by account, model and app. Check the current [OpenAI upload guidance](https://help.openai.com/en/articles/8555545-uploading-files-audio-and-videos-to-chatgpt) before relying on a particular limit.
+Examples of features that are not currently implemented: STEP/IGES CAD import/export, full-fidelity DOC/PPT conversion, full Office layout editing, video/audio transcoding, arbitrary binary-to-document conversion, parametric CAD editing, mesh sculpting, and pixel-precise layer editing for PSD/AI projects. Unknown formats can still be downloaded and inspected at the byte level.
+
+Some previews extract text or render only a simplified view. They are not replacements for the original application when exact layout, formulas, animation, signatures or editable document structure matters.
+
+## Run locally or deploy
+
+1. Open `index.html` in a current desktop browser.
+2. For GitHub Pages, configure **Settings → Pages → Deploy from a branch**, select `main` and `/(root)`.
+3. No build step is required. Optional format tools are fetched as needed from their listed CDNs.
+
+The app is designed for desktop first but includes a responsive layout for mobile browsers. Large files and 3D scenes can consume substantial browser memory; performance depends on device hardware and available memory.
