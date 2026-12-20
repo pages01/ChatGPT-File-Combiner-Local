@@ -200,8 +200,9 @@ async function generateImage3D(){
  if(!image3dItem)return;const btn=$("image3dGenerate");btn.disabled=true;$("image3dStatus").textContent="Building mesh locally…";
  try{
   const im=new Image();im.src=blobUrl(image3dItem);await im.decode();
-  const width=Math.max(5,Math.min(400,+$("image3dWidth").value||100));
-  const height=Math.max(5,Math.min(400,+$("image3dHeight").value||100));
+  const unitScale=$("image3dUnits").value==="in"?25.4:1;
+  const width=Math.max(5,Math.min(400,+$("image3dWidth").value||100))*unitScale;
+  const height=Math.max(5,Math.min(400,+$("image3dHeight").value||100))*unitScale;
   const detail=+$("image3dDetail").value,scale=Math.min(1,detail/Math.max(im.naturalWidth,im.naturalHeight));
   const c=document.createElement("canvas");c.width=Math.max(2,Math.round(im.naturalWidth*scale));c.height=Math.max(2,Math.round(im.naturalHeight*scale));
   const ctx=c.getContext("2d",{willReadFrequently:true});ctx.drawImage(im,0,0,c.width,c.height);
